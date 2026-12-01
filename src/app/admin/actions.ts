@@ -1,0 +1,436 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireAdminAction, UnauthorizedError } from "@/lib/auth";
+import { GALLERY_BUCKET, TRIBUTE_BUCKET, TRIBUTE_STATUSES } from "@/lib/constants";
+import {
+  adminTributeEditSchema,
+  biographySectionSchema,
+  galleryImageSchema,
+  imageFieldSchema,
+  legacyItemSchema,
+  milestoneSchema,
+  newGalleryImageSchema,
+  profileSchema,
+} from "@/lib/validation";
+
+export type ActionResult = { ok: true; message?: string } | { ok: false; message: string; fieldErrors?: Record<string, string> };
+
+const uuid = z.uuid();
+
+function refreshPublicSite() {
+  revalidatePath("/", "layout");
+}
+
+async function run(fn: () => Promise<ActionResult>): Promise<ActionResult> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof UnauthorizedError) return { ok: false, message: e.message };
+    if (e instanceof z.ZodError) {
+      const fieldErrors: Record<string, string> = {};
+      for (const i of e.issues) fieldErrors[String(i.path[0] ?? "form")] ??= i.message;
+      return { ok: false, message: "Please check the highlighted fields.", fieldErrors };
+    }
+    console.error("[admin-action]", e);
+    return { ok: false, message: "Something went wrong. Please try again." };
+  }
+}
+
+function dbError(error: { message: string } | null, fallback = "The change could not be saved."): ActionResult | null {
+  if (!error) return null;
+  console.error("[admin-db]", error);
+  return { ok: false, message: fallback };
+}
+
+/** Storage path inside the public gallery bucket, from its public URL. */
+function galleryPathFromUrl(url: string | null): string | null {
+  if (!url) return null;
+  const marker = `/storage/v1/object/public/${GALLERY_BUCKET}/`;
+  const i = url.indexOf(marker);
+  return i >= 0 ? decodeURIComponent(url.slice(i + marker.length)) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Auth
+// ---------------------------------------------------------------------------
+
+export async function signOut(): Promise<void> {
+  const { createSessionClient } = await import("@/lib/supabase/clients");
+  const db = await createSessionClient();
+  await db?.auth.signOut();
+  revalidatePath("/admin", "layout");
+  redirect("/admin/login");
+}
+
+// ---------------------------------------------------------------------------
+// Tributes
+// ---------------------------------------------------------------------------
+
+export async function setTributeStatus(id: string, status: (typeof TRIBUTE_STATUSES)[number]) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    z.enum(TRIBUTE_STATUSES).parse(status);
+    const { error } = await db.from("tributes").update({ status }).eq("id", id);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: status === "approved" ? "Tribute approved and published." : status === "rejected" ? "Tribute rejected. It will not be shown." : "Tribute moved back to pending." };
+  });
+}
+
+export async function setTributeFeatured(id: string, featured: boolean) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { data } = await db.from("tributes").select("status").eq("id", id).maybeSingle();
+    if (featured && data?.status !== "approved") {
+      return { ok: false, message: "Only approved tributes can be featured." };
+    }
+    const { error } = await db.from("tributes").update({ is_featured: featured }).eq("id", id);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: featured ? "Tribute featured on the homepage." : "Tribute no longer featured." };
+  });
+}
+
+export async function updateTribute(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = adminTributeEditSchema.parse(input);
+    const { error } = await db
+      .from("tributes")
+      .update({
+        contributor_name: d.contributorName,
+        relationship: d.relationship,
+        title: d.title,
+        message: d.message,
+        location: d.location,
+      })
+      .eq("id", d.id);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Tribute saved." };
+  });
+}
+
+export async function removeTributePhoto(id: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { data } = await db.from("tributes").select("image_path").eq("id", id).maybeSingle();
+    if (data?.image_path) await db.storage.from(TRIBUTE_BUCKET).remove([data.image_path]);
+    const { error } = await db.from("tributes").update({ image_path: null }).eq("id", id);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Photograph removed from this tribute." };
+  });
+}
+
+export async function deleteTribute(id: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { data } = await db.from("tributes").select("image_path").eq("id", id).maybeSingle();
+    const { error } = await db.from("tributes").delete().eq("id", id);
+    const err = dbError(error, "The tribute could not be deleted.");
+    if (err) return err;
+    if (data?.image_path) await db.storage.from(TRIBUTE_BUCKET).remove([data.image_path]);
+    refreshPublicSite();
+    return { ok: true, message: "Tribute deleted permanently." };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Gallery
+// ---------------------------------------------------------------------------
+
+export async function addGalleryImages(items: unknown[]) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const parsed = z.array(newGalleryImageSchema).min(1).max(100).parse(items);
+    const { data: last } = await db
+      .from("gallery_images")
+      .select("display_order")
+      .order("display_order", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const start = (last?.display_order ?? -1) + 1;
+    const { error } = await db.from("gallery_images").insert(
+      parsed.map((p, i) => ({
+        image_url: p.imageUrl,
+        storage_path: p.storagePath,
+        caption: p.caption,
+        category: p.category,
+        image_date: p.imageDate,
+        width: p.width,
+        height: p.height,
+        display_order: start + i,
+      })),
+    );
+    const err = dbError(error, "The photographs were uploaded but could not be added to the gallery.");
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: `${parsed.length} photograph${parsed.length === 1 ? "" : "s"} added.` };
+  });
+}
+
+export async function updateGalleryImage(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = galleryImageSchema.parse(input);
+    const { error } = await db
+      .from("gallery_images")
+      .update({ caption: d.caption, alt_text: d.altText, category: d.category, image_date: d.imageDate })
+      .eq("id", d.id);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Photograph details saved." };
+  });
+}
+
+export async function setGalleryFeatured(id: string, featured: boolean) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { error } = await db.from("gallery_images").update({ is_featured: featured }).eq("id", id);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: featured ? "Photograph featured on the homepage." : "Photograph no longer featured." };
+  });
+}
+
+export async function deleteGalleryImage(id: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { data } = await db.from("gallery_images").select("image_url, storage_path").eq("id", id).maybeSingle();
+    const { error } = await db.from("gallery_images").delete().eq("id", id);
+    const err = dbError(error, "The photograph could not be deleted.");
+    if (err) return err;
+    if (data?.image_url) {
+      // Clear any portrait slots that pointed at this photograph.
+      const { data: p } = await db.from("memorial_profile").select("hero_image, welcome_image").eq("id", 1).maybeSingle();
+      const patch: Record<string, null> = {};
+      if (p?.hero_image === data.image_url) Object.assign(patch, { hero_image: null, hero_image_alt: null });
+      if (p?.welcome_image === data.image_url) Object.assign(patch, { welcome_image: null, welcome_image_alt: null });
+      if (Object.keys(patch).length) await db.from("memorial_profile").update(patch).eq("id", 1);
+    }
+    const path = data?.storage_path ?? galleryPathFromUrl(data?.image_url ?? null);
+    if (path) await db.storage.from(GALLERY_BUCKET).remove([path]);
+    refreshPublicSite();
+    return { ok: true, message: "Photograph deleted." };
+  });
+}
+
+const REORDERABLE = ["gallery_images", "timeline_milestones", "legacy_items", "biography_sections"] as const;
+
+export async function reorderRows(table: (typeof REORDERABLE)[number], ids: string[]) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    z.enum(REORDERABLE).parse(table);
+    z.array(uuid).max(1000).parse(ids);
+    const results = await Promise.all(
+      ids.map((id, i) => db.from(table).update({ display_order: i }).eq("id", id)),
+    );
+    const failed = results.find((r) => r.error);
+    const err = dbError(failed?.error ?? null, "The new order could not be saved.");
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Order saved." };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Memorial profile & homepage content
+// ---------------------------------------------------------------------------
+
+export async function updateProfile(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = profileSchema.parse(input);
+    const { error } = await db
+      .from("memorial_profile")
+      .update({
+        full_name: d.fullName,
+        date_of_birth: d.dateOfBirth,
+        date_of_passing: d.dateOfPassing,
+        memorial_title: d.memorialTitle,
+        tagline: d.tagline,
+        introduction: d.introduction,
+        welcome_heading: d.welcomeHeading,
+        welcome_message: d.welcomeMessage,
+        story_heading: d.storyHeading,
+        story_preview: d.storyPreview,
+        legacy_heading: d.legacyHeading,
+        legacy_intro: d.legacyIntro,
+        tribute_cta_heading: d.tributeCtaHeading,
+        tribute_cta_message: d.tributeCtaMessage,
+      })
+      .eq("id", 1);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Memorial content saved." };
+  });
+}
+
+export async function updateBiographyIntro(text: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const value = z.string().max(20000).parse(text).trim();
+    const { error } = await db.from("memorial_profile").update({ biography: value || null }).eq("id", 1);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Introduction saved." };
+  });
+}
+
+export async function setProfileImage(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = imageFieldSchema.parse(input);
+    const patch =
+      d.field === "hero"
+        ? { hero_image: d.url, hero_image_alt: d.alt }
+        : { welcome_image: d.url, welcome_image_alt: d.alt };
+    const { error } = await db.from("memorial_profile").update(patch).eq("id", 1);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return {
+      ok: true,
+      message: d.url
+        ? d.field === "hero" ? "Hero portrait updated." : "Welcome photograph updated."
+        : "Photograph removed.",
+    };
+  });
+}
+
+export async function setHeroFromGallery(id: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { data } = await db.from("gallery_images").select("image_url, caption, alt_text").eq("id", id).maybeSingle();
+    if (!data) return { ok: false, message: "Photograph not found." };
+    const { error } = await db
+      .from("memorial_profile")
+      .update({ hero_image: data.image_url, hero_image_alt: data.alt_text ?? data.caption })
+      .eq("id", 1);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Hero portrait updated. It is also used for social sharing previews." };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Biography sections
+// ---------------------------------------------------------------------------
+
+export async function updateBiographySection(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = biographySectionSchema.parse(input);
+    const { error } = await db
+      .from("biography_sections")
+      .update({
+        title: d.title,
+        body: d.body,
+        image_url: d.imageUrl,
+        image_alt: d.imageAlt,
+        is_placeholder: d.isPlaceholder,
+      })
+      .eq("id", d.id);
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: `“${d.title}” saved.` };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Legacy items
+// ---------------------------------------------------------------------------
+
+export async function saveLegacyItem(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = legacyItemSchema.parse(input);
+    const row = { title: d.title, description: d.description, is_placeholder: d.isPlaceholder };
+    let error;
+    if (d.id) {
+      ({ error } = await db.from("legacy_items").update(row).eq("id", d.id));
+    } else {
+      const { count } = await db.from("legacy_items").select("id", { count: "exact", head: true });
+      ({ error } = await db.from("legacy_items").insert({ ...row, display_order: count ?? 0 }));
+    }
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: d.id ? "Saved." : "Added." };
+  });
+}
+
+export async function deleteLegacyItem(id: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { error } = await db.from("legacy_items").delete().eq("id", id);
+    const err = dbError(error, "Could not delete.");
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Deleted." };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Timeline
+// ---------------------------------------------------------------------------
+
+export async function saveMilestone(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = milestoneSchema.parse(input);
+    const row = {
+      year: d.year,
+      title: d.title,
+      description: d.description,
+      image_url: d.imageUrl,
+      category: d.category,
+      is_placeholder: d.isPlaceholder,
+    };
+    let error;
+    if (d.id) {
+      ({ error } = await db.from("timeline_milestones").update(row).eq("id", d.id));
+    } else {
+      const { count } = await db.from("timeline_milestones").select("id", { count: "exact", head: true });
+      ({ error } = await db.from("timeline_milestones").insert({ ...row, display_order: count ?? 0 }));
+    }
+    const err = dbError(error);
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: d.id ? "Milestone saved." : "Milestone added." };
+  });
+}
+
+export async function deleteMilestone(id: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { error } = await db.from("timeline_milestones").delete().eq("id", id);
+    const err = dbError(error, "Could not delete the milestone.");
+    if (err) return err;
+    refreshPublicSite();
+    return { ok: true, message: "Milestone deleted." };
+  });
+}

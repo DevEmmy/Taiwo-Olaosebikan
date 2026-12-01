@@ -1,0 +1,66 @@
+-- RLS assertions. Any failure raises an exception and aborts.
+\set ON_ERROR_STOP on
+insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
+insert into public.admin_users (auth_user_id, role) values ('00000000-0000-0000-0000-00000000000a', 'owner');
+
+-- Server (service role) inserts one tribute of each status.
+set role service_role;
+insert into public.tributes (contributor_name, relationship, email_private, message, status)
+values ('Pending Person', 'friend', 'p@example.com', 'A pending tribute that is long enough.', 'pending'),
+       ('Approved Person', 'colleague', 'a@example.com', 'An approved tribute that is long enough.', 'approved'),
+       ('Rejected Person', 'neighbour', 'r@example.com', 'A rejected tribute that is long enough.', 'rejected');
+reset role;
+
+-- Anonymous visitor
+set role anon;
+do $$ begin
+  if (select count(*) from public.tributes) <> 1 then raise exception 'anon should see exactly 1 approved tribute'; end if;
+  if exists (select 1 from public.tributes where status <> 'approved') then raise exception 'anon saw unapproved'; end if;
+end $$;
+do $$ begin
+  perform email_private from public.tributes;
+  raise exception 'anon could read email_private';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
+  insert into public.tributes (contributor_name, relationship, message) values ('Sneaky', 'friend', 'Trying to insert directly as anon.');
+  raise exception 'anon could insert directly';
+exception when insufficient_privilege then null; end $$;
+update public.tributes set status = 'approved';
+delete from public.tributes;
+reset role;
+do $$ begin
+  if (select count(*) from public.tributes where status = 'approved') <> 1 then raise exception 'anon changed statuses'; end if;
+  if (select count(*) from public.tributes) <> 3 then raise exception 'anon deleted rows'; end if;
+end $$;
+
+-- Signed-in non-admin
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ begin
+  if (select count(*) from public.tributes) <> 0 then raise exception 'non-admin can read tributes (and emails)'; end if;
+end $$;
+update public.tributes set status = 'approved';
+update public.memorial_profile set tagline = 'hacked';
+reset role;
+do $$ begin
+  if (select count(*) from public.tributes where status = 'approved') <> 1 then raise exception 'non-admin moderated'; end if;
+  if (select tagline from public.memorial_profile) = 'hacked' then raise exception 'non-admin edited profile'; end if;
+end $$;
+
+-- Admin
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$ begin
+  if (select count(*) from public.tributes) <> 3 then raise exception 'admin should see all tributes'; end if;
+end $$;
+update public.tributes set status = 'approved', is_featured = true where contributor_name = 'Pending Person';
+update public.tributes set status = 'rejected' where contributor_name = 'Approved Person';
+insert into public.gallery_images (image_url, category) values ('https://example.com/a.jpg', 'family');
+update public.memorial_profile set tagline = 'Edited by admin';
+reset role;
+do $$ begin
+  if not (select is_featured and approved_at is not null from public.tributes where contributor_name = 'Pending Person') then raise exception 'approval trigger'; end if;
+  if (select is_featured or approved_at is not null from public.tributes where contributor_name = 'Approved Person') then raise exception 'unapprove should clear feature'; end if;
+  if (select tagline from public.memorial_profile) <> 'Edited by admin' then raise exception 'admin edit failed'; end if;
+end $$;
+select 'ALL RLS TESTS PASSED' as result;
