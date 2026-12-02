@@ -39,4 +39,7 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 
 // Lets `next dev` use Cloudflare bindings (e.g. IMAGES) via Wrangler.
-import("@opennextjs/cloudflare").then((m) => m.initOpenNextCloudflareForDev());
+// Only in development: builds don't need (and shouldn't start) a local runtime.
+if (process.env.NODE_ENV === "development") {
+  import("@opennextjs/cloudflare").then((m) => m.initOpenNextCloudflareForDev());
+}

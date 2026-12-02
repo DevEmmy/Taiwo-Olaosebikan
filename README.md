@@ -107,8 +107,8 @@ The site runs on Cloudflare Workers through the [OpenNext adapter](https://openn
 
 1. Cloudflare dashboard → **Workers & Pages → Create → Import a repository** and choose `DevEmmy/Taiwo-Olaosebikan`.
 2. Build settings:
-   - Build command: `npx opennextjs-cloudflare build`
-   - Deploy command: `npx opennextjs-cloudflare deploy`
+   - Build command: `npm run build` (this runs the OpenNext Cloudflare build)
+   - Deploy command: `npx wrangler deploy`
 3. **Build variables** (Settings → Build → Variables and secrets). These are baked into the site when it builds:
    - `NEXT_PUBLIC_SITE_URL`: your final URL, e.g. `https://taiwo-olaosebikan.<you>.workers.dev` or your own domain
    - `NEXT_PUBLIC_SUPABASE_URL`
@@ -184,7 +184,7 @@ npm run dev         # local development
 npm run lint        # ESLint
 npm run typecheck   # TypeScript
 npm test            # unit tests (validation, spam checks, submission pipeline, sharing)
-npm run build       # production build (Next.js)
+npm run build       # production build for Cloudflare (Next.js + OpenNext → .open-next/)
 npm run preview     # build for Cloudflare and run locally in the Workers runtime
 npm run deploy      # build and deploy to Cloudflare
 npm run check       # all of the above
