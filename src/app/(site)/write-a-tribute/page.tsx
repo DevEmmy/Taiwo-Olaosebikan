@@ -4,7 +4,7 @@ import { TributeForm } from "@/components/tributes/TributeForm";
 import { getProfile } from "@/lib/data";
 import { formatLifeDates } from "@/lib/site";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getProfile();

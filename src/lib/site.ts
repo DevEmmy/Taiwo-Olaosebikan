@@ -6,10 +6,6 @@
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL;
   if (explicit) return trimSlash(explicit);
-  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  if (vercelProd) return `https://${trimSlash(vercelProd)}`;
-  const vercel = process.env.VERCEL_URL;
-  if (vercel) return `https://${trimSlash(vercel)}`;
   return "http://localhost:3000";
 }
 

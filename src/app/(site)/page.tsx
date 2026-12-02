@@ -13,14 +13,16 @@ import {
   getLegacy,
   getProfile,
 } from "@/lib/data";
-import { formatLongDate, getSiteUrl } from "@/lib/site";
+import { formatLongDate } from "@/lib/site";
+import { getRequestSiteUrl } from "@/lib/site-server";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
 export default async function HomePage() {
-  const [profile, biography, gallery, legacy, featured] = await Promise.all([
+  const [siteUrl, profile, biography, gallery, legacy, featured] = await Promise.all([
+    getRequestSiteUrl(),
     getProfile(),
     getBiography(),
     getGalleryPreview(5),
@@ -34,7 +36,7 @@ export default async function HomePage() {
     name: profile.fullName,
     birthDate: profile.dateOfBirth,
     deathDate: profile.dateOfPassing,
-    url: getSiteUrl(),
+    url: siteUrl,
     ...(profile.heroImage ? { image: profile.heroImage } : {}),
   };
 

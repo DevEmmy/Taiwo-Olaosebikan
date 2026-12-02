@@ -99,14 +99,42 @@ Open http://localhost:3000 and sign in at http://localhost:3000/admin.
 
 > Without Supabase variables the public site still renders with its default content, the tribute form explains that submissions aren't open yet, and `/admin` shows setup instructions.
 
-### 6. Deploy (Vercel recommended)
+### 6. Deploy to Cloudflare Workers
 
-1. Import the repository in Vercel.
-2. Add the environment variables from `.env.example` to Production (and Preview if you want previews to work).
-3. Deploy, then set `NEXT_PUBLIC_SITE_URL` to your final domain and redeploy.
-4. In Supabase → Authentication → URL Configuration, set the **Site URL** to the same domain.
+The site runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare). Config lives in `wrangler.jsonc` and `open-next.config.ts`.
 
-Any Node host that runs Next.js works. Tribute photos are resized in the browser to under 4 MB, so they fit within Vercel's request limits. Admin uploads go directly to Supabase Storage.
+**Option A: Git integration (recommended, deploys on every push)**
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Import a repository** and choose `DevEmmy/Taiwo-Olaosebikan`.
+2. Build settings:
+   - Build command: `npx opennextjs-cloudflare build`
+   - Deploy command: `npx opennextjs-cloudflare deploy`
+3. **Build variables** (Settings → Build → Variables and secrets). These are baked into the site when it builds:
+   - `NEXT_PUBLIC_SITE_URL`: your final URL, e.g. `https://taiwo-olaosebikan.<you>.workers.dev` or your own domain
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+4. **Runtime secrets** (Settings → Variables and secrets, type *Secret*):
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `RATE_LIMIT_SALT` (any long random string)
+5. Deploy. Your site appears at `https://taiwo-olaosebikan.<your-subdomain>.workers.dev`. To use your own domain, go to the Worker → Settings → Domains & Routes → Add → Custom domain.
+
+**Option B: deploy from your computer**
+
+```bash
+npx wrangler login
+cp .env.example .env.local          # fill in the NEXT_PUBLIC_* values (used at build time)
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put RATE_LIMIT_SALT
+npm run deploy
+```
+
+Before your first deploy, check:
+
+- In Supabase → Authentication → URL Configuration, set the **Site URL** to your Cloudflare URL.
+- Photographs are resized through **Cloudflare Images** (the `IMAGES` binding in `wrangler.jsonc`). The free allowance covers a family memorial comfortably. Images → Overview shows usage.
+- `npm run preview` builds and runs the Worker locally in Cloudflare's runtime. For this, put `SUPABASE_SERVICE_ROLE_KEY` in `.dev.vars` (copy `.dev.vars.example`).
+- Pages render on each request, so admin edits show up immediately. No KV, R2 or D1 setup is needed.
+- `wrangler.jsonc` sets `keep_vars: true`, so variables you set in the dashboard survive deploys.
 
 ---
 
@@ -143,7 +171,7 @@ Everything is editable from the dashboard. There is no need to touch code:
 | Photographs | `/admin/gallery`. The star features a photo on the homepage collage; the portrait button makes it the hero image |
 | Tributes | `/admin/tributes`. Approve to publish, star to feature on the homepage |
 
-Changes appear on the public site immediately. Pages are cached for a few minutes and refreshed on every save.
+Changes appear on the public site immediately.
 
 The default wording lives in `src/content/defaults.ts` (used before Supabase is connected) and `supabase/seed.sql` (the initial database content).
 
@@ -156,7 +184,9 @@ npm run dev         # local development
 npm run lint        # ESLint
 npm run typecheck   # TypeScript
 npm test            # unit tests (validation, spam checks, submission pipeline, sharing)
-npm run build       # production build
+npm run build       # production build (Next.js)
+npm run preview     # build for Cloudflare and run locally in the Workers runtime
+npm run deploy      # build and deploy to Cloudflare
 npm run check       # all of the above
 
 # Database tests: migration + seed (twice, idempotent) + RLS assertions

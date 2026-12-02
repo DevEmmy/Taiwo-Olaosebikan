@@ -4,12 +4,9 @@ import { formatLifeDates, getSiteUrl, whatsappInviteMessage, whatsappShareUrl } 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("site URL", () => {
-  it("prefers the explicit site URL, then Vercel's production URL", () => {
+  it("uses the configured site URL without a trailing slash", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://remember.example.com/");
     expect(getSiteUrl()).toBe("https://remember.example.com");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
-    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "memorial.vercel.app");
-    expect(getSiteUrl()).toBe("https://memorial.vercel.app");
   });
 });
 

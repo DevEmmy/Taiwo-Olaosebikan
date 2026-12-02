@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run preview` (local Cloudflare runtime).
+NEXTJS_ENV=development
+SUPABASE_SERVICE_ROLE_KEY=
+RATE_LIMIT_SALT=

@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Cloudflare Worker that serves the memorial (built by @opennextjs/cloudflare).
+  "name": "taiwo-olaosebikan",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Next.js image optimisation (resizes gallery photos) via Cloudflare Images.
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": true
+  },
+  // Keep variables set in the Cloudflare dashboard across deploys. Settings:
+  // NEXT_PUBLIC_* are build variables (inlined at build time);
+  // SUPABASE_SERVICE_ROLE_KEY and RATE_LIMIT_SALT are runtime secrets.
+  // See README → "Deploy to Cloudflare".
+  "keep_vars": true
+}

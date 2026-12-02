@@ -1,27 +1,27 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getProfile } from "@/lib/data";
 import { formatLifeDates } from "@/lib/site";
+import { cormorantItalic, cormorantRegular } from "./og-fonts";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 export const alt = "In loving memory — A Life of Love and Legacy";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const fontDir = join(process.cwd(), "node_modules/@fontsource/cormorant-garamond/files");
+function fontData(base64: string): ArrayBuffer {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return bytes.buffer;
+}
 
 /**
  * Social preview (WhatsApp, Facebook, X…). Shows the name, title and dates,
  * with the uploaded hero portrait once there is one.
  */
 export default async function OpenGraphImage() {
-  const [profile, regular, italic] = await Promise.all([
-    getProfile(),
-    readFile(join(fontDir, "cormorant-garamond-latin-500-normal.woff")),
-    readFile(join(fontDir, "cormorant-garamond-latin-400-italic.woff")),
-  ]);
+  const profile = await getProfile();
+  const regular = fontData(cormorantRegular);
+  const italic = fontData(cormorantItalic);
   const dates = formatLifeDates(profile.dateOfBirth, profile.dateOfPassing);
   const initials = profile.fullName.split(/\s+/).map((w) => w[0]).join("");
 

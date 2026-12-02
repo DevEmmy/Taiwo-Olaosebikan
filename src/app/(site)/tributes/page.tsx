@@ -8,7 +8,7 @@ import { TributeLetter } from "@/components/tributes/TributeLetter";
 import { TributeWall } from "@/components/tributes/TributeWall";
 import { getApprovedTributes, getFeaturedTributes, getProfile } from "@/lib/data";
 
-export const revalidate = 120;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getProfile();
