@@ -26,6 +26,10 @@ export default async function HisStoryPage() {
 
   return (
     <>
+      {/* Reading progress (browsers with scroll timelines only). */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 hidden h-0.5 supports-[animation-timeline:scroll()]:block motion-reduce:!hidden">
+        <div className="scroll-progress h-full bg-gold" />
+      </div>
       <header className="mx-auto max-w-4xl px-5 pt-16 pb-20 text-center sm:px-8 sm:pt-24">
         <Reveal>
           <p className="eyebrow">His Story</p>
@@ -35,7 +39,7 @@ export default async function HisStoryPage() {
           <p className="mt-6 text-sm tracking-[0.08em] text-earth">
             {formatLifeDates(profile.dateOfBirth, profile.dateOfPassing)}
           </p>
-          <span aria-hidden className="ornament mx-auto mt-10 max-w-[10rem] text-[0.55rem]">◆</span>
+          <Reveal as="span" variant="draw-center" delay={0.3} className="ornament mx-auto mt-10 max-w-[10rem] text-[0.55rem]">◆</Reveal>
           {profile.biography ? (
             <Paragraphs text={profile.biography} className="prose-memorial mx-auto mt-10 max-w-2xl text-left sm:text-center" />
           ) : (
@@ -76,7 +80,7 @@ export default async function HisStoryPage() {
               aria-labelledby={`${s.slug}-title`}
               className="grid scroll-mt-28 items-center gap-10 border-b border-sand py-20 last:border-0 sm:py-28 lg:grid-cols-2 lg:gap-24"
             >
-              <Reveal className={flip ? "lg:order-2" : ""}>
+              <Reveal variant="mask" className={flip ? "lg:order-2" : ""}>
                 <PhotoSlot
                   src={s.imageUrl}
                   alt={s.imageAlt}
@@ -85,12 +89,12 @@ export default async function HisStoryPage() {
                   sizes="(min-width: 1024px) 45vw, 100vw"
                 />
               </Reveal>
-              <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
+              <Reveal variant={flip ? "left" : "right"} delay={0.15} className={flip ? "lg:order-1" : ""}>
                 <p className="font-serif text-xl text-gold-deep">Chapter {ROMAN[i] ?? i + 1}</p>
                 <h2 id={`${s.slug}-title`} className="mt-3 text-4xl leading-[1.1] sm:text-5xl">
                   {s.title}
                 </h2>
-                <span aria-hidden className="mt-7 block h-px w-14 bg-gold" />
+                <Reveal as="span" variant="draw" delay={0.45} className="mt-7 block h-px w-14 bg-gold" />
                 {s.isPlaceholder ? (
                   <div className="mt-7 border-l-2 border-gold/50 pl-6">
                     <p className="eyebrow text-[0.62rem] text-mist">This chapter is still being written</p>

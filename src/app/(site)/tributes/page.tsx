@@ -57,7 +57,7 @@ export default async function TributesPage() {
             </h2>
             <div className="mt-10 grid gap-10 lg:grid-cols-2">
               {featured.map((t, i) => (
-                <Reveal key={t.id} delay={i * 0.08}>
+                <Reveal key={t.id} variant="scale" delay={i * 0.12}>
                   <Link href={`/tributes?read=${t.id}`} scroll={false} className="block h-full">
                     <TributeLetter tribute={t} excerpt={520} />
                   </Link>

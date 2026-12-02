@@ -52,29 +52,29 @@ export default async function HomePage() {
       {/* A — Hero */}
       <section className="relative overflow-hidden" aria-labelledby="hero-name">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-8 pb-20 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20 lg:pt-16 lg:pb-28">
-          <Reveal className="order-2 text-center lg:order-1 lg:text-left">
-            <p className="eyebrow">In loving memory of</p>
+          <div className="scroll-recede order-2 text-center lg:order-1 lg:text-left">
+            <p className="eyebrow intro" style={{ "--d": "0.35s" } as React.CSSProperties}>In loving memory of</p>
             <h1
               id="hero-name"
               className="mt-6 text-[3.4rem] leading-[0.95] font-light tracking-[-0.02em] sm:text-7xl lg:text-[6.5rem]"
             >
-              {firstName}
+              <span className="intro block" style={{ "--d": "0.5s" } as React.CSSProperties}>{firstName}</span>
               {rest.length > 0 && (
-                <span className="block italic text-earth">{rest.join(" ")}</span>
+                <span className="intro block italic text-earth" style={{ "--d": "0.7s" } as React.CSSProperties}>{rest.join(" ")}</span>
               )}
             </h1>
-            <div className="mx-auto mt-8 flex max-w-md items-center justify-center gap-4 text-sm tracking-[0.08em] text-earth lg:mx-0 lg:justify-start">
+            <div className="intro mx-auto mt-8 flex max-w-md items-center justify-center gap-4 text-sm tracking-[0.08em] text-earth lg:mx-0 lg:justify-start" style={{ "--d": "0.95s" } as React.CSSProperties}>
               <time dateTime={profile.dateOfBirth}>{formatLongDate(profile.dateOfBirth)}</time>
-              <span aria-hidden className="h-px w-8 bg-gold" />
+              <span aria-hidden className="intro-draw h-px w-8 bg-gold" style={{ "--d": "1.2s" } as React.CSSProperties} />
               <time dateTime={profile.dateOfPassing}>{formatLongDate(profile.dateOfPassing)}</time>
             </div>
-            <p className="mt-8 font-serif text-2xl italic text-gold-deep sm:text-3xl">
+            <p className="intro mt-8 font-serif text-2xl italic text-gold-deep sm:text-3xl" style={{ "--d": "1.1s" } as React.CSSProperties}>
               {profile.memorialTitle}
             </p>
-            <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-earth lg:mx-0">
+            <p className="intro mx-auto mt-6 max-w-xl text-lg leading-relaxed text-earth lg:mx-0" style={{ "--d": "1.25s" } as React.CSSProperties}>
               {profile.introduction}
             </p>
-            <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+            <div className="intro mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start" style={{ "--d": "1.45s" } as React.CSSProperties}>
               <Link href="/his-story" className="btn btn-primary w-full sm:w-auto">
                 Explore His Life
                 <ArrowRight aria-hidden className="size-4" />
@@ -84,30 +84,31 @@ export default async function HomePage() {
                 Share Your Memories
               </Link>
             </div>
-          </Reveal>
-          <Reveal delay={0.15} className="order-1 mx-auto w-full max-w-[19rem] sm:max-w-sm lg:order-2 lg:max-w-none">
+          </div>
+          <div className="scroll-drift order-1 mx-auto w-full max-w-[19rem] sm:max-w-sm lg:order-2 lg:max-w-none">
             <Portrait
               src={profile.heroImage}
               alt={profile.heroImageAlt}
               name={profile.fullName}
               priority
+              intro
               sizes="(min-width: 1024px) 40vw, 320px"
             />
-          </Reveal>
+          </div>
         </div>
         <a
           href="#welcome"
           className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-mist lg:flex"
           aria-label="Continue to welcome message"
         >
-          <ArrowDown aria-hidden className="size-4 animate-bounce motion-reduce:animate-none" />
+          <ArrowDown aria-hidden className="intro size-4 animate-bounce motion-reduce:animate-none" style={{ "--d": "2s" } as React.CSSProperties} />
         </a>
       </section>
 
       {/* B — Welcome */}
       <section id="welcome" className="paper border-y border-sand py-24 sm:py-32" aria-labelledby="welcome-heading">
         <div className="mx-auto grid max-w-7xl gap-14 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-24">
-          <Reveal>
+          <Reveal variant="mask">
             <PhotoSlot
               src={profile.welcomeImage}
               alt={profile.welcomeImageAlt}
@@ -121,7 +122,7 @@ export default async function HomePage() {
             <h2 id="welcome-heading" className="mt-4 text-4xl leading-[1.1] sm:text-5xl">
               {profile.welcomeHeading}
             </h2>
-            <span aria-hidden className="mt-8 block h-px w-16 bg-gold" />
+            <Reveal as="span" variant="draw" delay={0.3} className="mt-8 block h-px w-16 bg-gold" />
             <Paragraphs
               text={profile.welcomeMessage}
               className="prose-memorial mt-8 first-letter:float-left first-letter:mr-3 first-letter:font-serif first-letter:text-[4.2rem] first-letter:leading-[0.85] first-letter:text-gold-deep"
@@ -144,10 +145,11 @@ export default async function HomePage() {
               <ArrowRight aria-hidden className="size-4" />
             </Link>
           </Reveal>
-          <Reveal delay={0.1}>
-            <ol className="border-t border-sand-deep">
+          <div>
+            <Reveal as="span" variant="draw" className="block h-px bg-sand-deep" />
+            <ol>
               {biography.map((s, i) => (
-                <li key={s.id}>
+                <Reveal as="li" variant="left" delay={0.05 + i * 0.06} key={s.id}>
                   <Link
                     href={`/his-story#${s.slug}`}
                     className="group flex items-baseline gap-6 border-b border-sand-deep py-5 transition-colors hover:bg-sand/30"
@@ -158,10 +160,10 @@ export default async function HomePage() {
                     </span>
                     <ArrowRight aria-hidden className="size-4 text-mist opacity-0 transition-opacity group-hover:opacity-100" />
                   </Link>
-                </li>
+                </Reveal>
               ))}
             </ol>
-          </Reveal>
+          </div>
         </div>
       </section>
 
@@ -195,7 +197,7 @@ export default async function HomePage() {
                 "col-span-2 lg:col-span-4 aspect-[16/9] lg:aspect-auto",
               ][i];
               return (
-                <Reveal key={img?.id ?? i} delay={i * 0.06} className={`${layout} relative min-h-0 lg:min-h-[15rem]`}>
+                <Reveal key={img?.id ?? i} variant="mask" delay={i * 0.12} className={`${layout} relative min-h-0 lg:min-h-[15rem]`}>
                   {img ? (
                     <Link href={`/gallery?photo=${img.id}`} className="group absolute inset-0 overflow-hidden bg-sand">
                       <Image
@@ -203,7 +205,7 @@ export default async function HomePage() {
                         alt={img.altText || img.caption || "Photograph from the family archive"}
                         fill
                         sizes="(min-width: 1024px) 40vw, 50vw"
-                        className="object-cover transition-transform duration-[1.2s] ease-[var(--ease-gentle)] group-hover:scale-[1.03]"
+                        className="object-cover object-[center_18%] transition-transform duration-[1.2s] ease-[var(--ease-gentle)] group-hover:scale-[1.03]"
                       />
                       {img.caption && (
                         <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/70 to-transparent px-4 pt-10 pb-3 text-left text-sm text-ivory opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -241,7 +243,7 @@ export default async function HomePage() {
           {legacy.length > 0 && (
             <ul className="mt-16 grid gap-px overflow-hidden border border-sand-deep bg-sand-deep sm:grid-cols-2 lg:grid-cols-4">
               {legacy.map((item, i) => (
-                <Reveal as="li" key={item.id} delay={i * 0.07} className="bg-ivory p-8 sm:p-10">
+                <Reveal as="li" key={item.id} delay={i * 0.1} className="bg-ivory p-8 sm:p-10">
                   <span className="font-serif text-3xl text-gold">{ROMAN[i] ?? i + 1}</span>
                   <h3 className="mt-6 text-2xl leading-snug">{item.title}</h3>
                   <p className={`mt-4 leading-relaxed ${item.isPlaceholder ? "italic text-mist" : "text-earth"}`}>
@@ -269,7 +271,7 @@ export default async function HomePage() {
             </div>
             <div className="mt-16 grid gap-10 lg:grid-cols-3">
               {featured.map((t, i) => (
-                <Reveal key={t.id} delay={i * 0.08}>
+                <Reveal key={t.id} variant="scale" delay={i * 0.12}>
                   <Link href={`/tributes?read=${t.id}`} className="block h-full transition-transform duration-500 hover:-translate-y-1">
                     <TributeLetter tribute={t} excerpt={320} />
                   </Link>
@@ -282,7 +284,7 @@ export default async function HomePage() {
 
       {/* G — Write your tribute */}
       <section className="bg-earth py-24 text-ivory sm:py-32" aria-labelledby="cta-heading">
-        <Reveal className="mx-auto max-w-3xl px-5 text-center sm:px-8">
+        <Reveal variant="blur" className="mx-auto max-w-3xl px-5 text-center sm:px-8">
           <p className="eyebrow text-sand">Share a memory</p>
           <h2 id="cta-heading" className="mt-5 text-4xl leading-[1.1] text-ivory sm:text-5xl lg:text-6xl">
             {profile.tributeCtaHeading}

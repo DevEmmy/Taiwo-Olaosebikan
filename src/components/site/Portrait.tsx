@@ -11,6 +11,7 @@ export function Portrait({
   priority = false,
   className = "",
   sizes = "(min-width: 1024px) 40vw, 80vw",
+  intro = false,
 }: {
   src: string | null;
   alt: string | null;
@@ -18,6 +19,8 @@ export function Portrait({
   priority?: boolean;
   className?: string;
   sizes?: string;
+  /** Play the opening unveil (homepage hero). */
+  intro?: boolean;
 }) {
   const initials = name
     .split(/\s+/)
@@ -28,9 +31,13 @@ export function Portrait({
       {/* Offset outline gives the frame depth without a heavy shadow. */}
       <div
         aria-hidden
-        className="absolute inset-0 translate-x-3 translate-y-3 rounded-t-full border border-gold/50 sm:translate-x-4 sm:translate-y-4"
+        className={`absolute inset-0 translate-x-3 translate-y-3 rounded-t-full border border-gold/50 sm:translate-x-4 sm:translate-y-4 ${intro ? "intro-outline" : ""}`}
+        style={intro ? ({ "--d": "1.1s" } as React.CSSProperties) : undefined}
       />
-      <div className="relative aspect-[4/5] overflow-hidden rounded-t-full bg-sand">
+      <div
+        className={`relative aspect-[4/5] overflow-hidden rounded-t-full bg-sand ${intro ? "intro-unveil" : ""}`}
+        style={intro ? ({ "--d": "0.15s" } as React.CSSProperties) : undefined}
+      >
         {src ? (
           <Image
             src={src}
@@ -38,7 +45,7 @@ export function Portrait({
             fill
             priority={priority}
             sizes={sizes}
-            className="object-cover"
+            className="object-cover object-top"
           />
         ) : (
           <div
@@ -77,7 +84,7 @@ export function PhotoSlot({
   return (
     <div className={`relative overflow-hidden bg-sand ${aspect} ${className}`}>
       {src ? (
-        <Image src={src} alt={alt ?? ""} fill sizes={sizes} className="object-cover" />
+        <Image src={src} alt={alt ?? ""} fill sizes={sizes} className="object-cover object-[center_18%]" />
       ) : (
         <div className="paper absolute inset-0 flex items-center justify-center" style={{ backgroundColor: "var(--color-sand)" }}>
           <div className="absolute inset-3 border border-gold/35" />

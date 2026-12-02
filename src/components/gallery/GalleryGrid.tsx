@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, Link2, Check, X } from "lucide-react";
 import { GALLERY_CATEGORIES, galleryCategoryLabel } from "@/lib/constants";
 import type { GalleryImage } from "@/lib/types";
+import { revealProps } from "@/components/site/Reveal";
 
 export function GalleryGrid({ images }: { images: GalleryImage[] }) {
   const router = useRouter();
@@ -143,7 +144,7 @@ export function GalleryGrid({ images }: { images: GalleryImage[] }) {
 
       <ul className="mt-10 columns-2 gap-3 sm:gap-5 md:columns-3 xl:columns-4">
         {visible.map((img, i) => (
-          <li key={img.id} className="mb-3 break-inside-avoid sm:mb-5">
+          <li key={img.id} className="mb-3 break-inside-avoid sm:mb-5" {...revealProps("mask", (i % 4) * 0.1)}>
             <button
               type="button"
               onClick={() => open(img.id)}
@@ -299,7 +300,7 @@ function GalleryEmpty() {
       </div>
       <ul aria-hidden className="mt-14 columns-2 gap-3 opacity-80 sm:gap-5 md:columns-3">
         {shapes.map((s, i) => (
-          <li key={i} className={`paper relative mb-3 break-inside-avoid sm:mb-5 ${s}`} style={{ backgroundColor: "var(--color-sand)" }}>
+          <li key={i} {...revealProps("mask", (i % 3) * 0.1)} className={`paper relative mb-3 break-inside-avoid sm:mb-5 ${s}`} style={{ backgroundColor: "var(--color-sand)", transitionDelay: `${(i % 3) * 0.1}s` }}>
             <span className="absolute inset-3 border border-gold/35" />
           </li>
         ))}

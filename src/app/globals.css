@@ -205,17 +205,230 @@
   }
 }
 
-/* Scroll reveal: only hides content once JavaScript is running. */
+/* =============================================================================
+   Motion
+   Everything here is progressive: content is fully visible without JavaScript,
+   and all motion is switched off when the visitor prefers reduced motion.
+   ============================================================================= */
+
 @media (prefers-reduced-motion: no-preference) {
+  /* ---- Scroll reveal (in AND out of view) ---------------------------------
+     RevealObserver adds .js-reveal to <html>, then toggles .is-in as each
+     [data-reveal] element enters or leaves the viewport. data-out records
+     which edge it left by, so it drifts away in the direction of travel. */
   .js-reveal [data-reveal] {
-    opacity: 0;
-    transform: translateY(18px);
     transition:
-      opacity 900ms var(--ease-gentle),
-      transform 900ms var(--ease-gentle);
+      opacity 1000ms var(--ease-gentle),
+      transform 1100ms var(--ease-gentle),
+      clip-path 1300ms var(--ease-gentle),
+      filter 1000ms var(--ease-gentle);
+  }
+  .js-reveal [data-reveal]:not(.is-in) {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+    /* Leaving is quicker and never waits for a stagger delay. */
+    transition-duration: 700ms;
+    transition-delay: 0s !important;
+  }
+  .js-reveal [data-reveal]:not(.is-in)[data-out="above"] {
+    transform: translate3d(0, -24px, 0);
   }
   .js-reveal [data-reveal].is-in {
     opacity: 1;
     transform: none;
+    clip-path: inset(0 0 0 0);
+    filter: none;
+  }
+
+  /* Variants */
+  .js-reveal [data-reveal="fade"]:not(.is-in) {
+    transform: none;
+  }
+  .js-reveal [data-reveal="left"]:not(.is-in) {
+    transform: translate3d(-44px, 0, 0);
+  }
+  .js-reveal [data-reveal="right"]:not(.is-in) {
+    transform: translate3d(44px, 0, 0);
+  }
+  .js-reveal [data-reveal="scale"]:not(.is-in) {
+    transform: scale(0.94);
+  }
+  .js-reveal [data-reveal="blur"]:not(.is-in) {
+    filter: blur(8px);
+    transform: translate3d(0, 16px, 0);
+  }
+  /* Gold hairlines draw themselves in. */
+  .js-reveal [data-reveal="draw"] {
+    transform-origin: left center;
+  }
+  .js-reveal [data-reveal="draw"]:not(.is-in) {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  .js-reveal [data-reveal="draw-center"] {
+    transform-origin: center;
+  }
+  .js-reveal [data-reveal="draw-center"]:not(.is-in) {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  /* Photographs unveil like a curtain rising, settling from a gentle zoom. */
+  .js-reveal [data-reveal="mask"]:not(.is-in) {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(100% 0 0 0);
+  }
+  .js-reveal [data-reveal="mask"]:not(.is-in)[data-out="above"] {
+    clip-path: inset(0 0 100% 0);
+  }
+  .js-reveal [data-reveal="mask"] img {
+    transition: transform 1800ms var(--ease-gentle);
+  }
+  .js-reveal [data-reveal="mask"]:not(.is-in) img {
+    transform: scale(1.14);
+  }
+
+  /* ---- Opening sequence (homepage hero), CSS only ------------------------ */
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 28px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes unveil {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes settle {
+    from {
+      transform: scale(1.16);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes drawX {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
+  /* The portrait's offset outline slides out from behind the photo. */
+  @keyframes outline-in {
+    from {
+      opacity: 0;
+      translate: 0 0;
+    }
+  }
+  .intro {
+    animation: rise 1200ms var(--ease-gentle) both;
+    animation-delay: var(--d, 0s);
+  }
+  .intro-draw {
+    transform-origin: left center;
+    animation: drawX 1200ms var(--ease-gentle) both;
+    animation-delay: var(--d, 0s);
+  }
+  .intro-unveil {
+    animation: unveil 1600ms var(--ease-gentle) both;
+    animation-delay: var(--d, 0s);
+  }
+  .intro-unveil img {
+    animation: settle 2400ms var(--ease-gentle) both;
+    animation-delay: var(--d, 0s);
+  }
+  .intro-outline {
+    animation: outline-in 1400ms var(--ease-gentle) both;
+    animation-delay: var(--d, 0s);
+  }
+
+  /* ---- Page transition --------------------------------------------------- */
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+  }
+  /* "backwards" so no transform lingers to trap fixed-position dialogs. */
+  .page-in {
+    animation: page-in 600ms var(--ease-gentle) backwards;
+  }
+
+  /* ---- Small touches ----------------------------------------------------- */
+  .btn svg {
+    transition: transform 400ms var(--ease-gentle);
+  }
+  .btn:hover svg.lucide-arrow-right {
+    transform: translateX(4px);
+  }
+  .btn:hover svg.lucide-pen-line {
+    transform: rotate(-8deg) translateY(-1px);
+  }
+}
+
+/* ---- Scroll-linked motion (browsers that support scroll timelines) -------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Hero: portrait drifts and the text gently fades as you scroll away. */
+    @keyframes drift {
+      to {
+        transform: translate3d(0, 70px, 0);
+      }
+    }
+    @keyframes recede {
+      to {
+        opacity: 0.2;
+        transform: translate3d(0, -40px, 0);
+      }
+    }
+    .scroll-drift {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    .scroll-recede {
+      animation: recede linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 90%;
+    }
+    /* Timeline spine draws itself as you read down the page. */
+    @keyframes grow-y {
+      from {
+        transform: scaleY(0);
+      }
+      to {
+        transform: none;
+      }
+    }
+    .scroll-spine {
+      transform-origin: top center;
+      animation: grow-y linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 70%;
+    }
+    /* Reading progress line. */
+    @keyframes progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: none;
+      }
+    }
+    .scroll-progress {
+      transform-origin: left center;
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
   }
 }

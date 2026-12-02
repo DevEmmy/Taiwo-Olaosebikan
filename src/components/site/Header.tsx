@@ -11,6 +11,7 @@ export function Header({ name, title }: { name: string; title: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const initials = name
     .split(/\s+/)
@@ -20,8 +21,17 @@ export function Header({ name, title }: { name: string; title: string }) {
 
   useEffect(() => setOpen(false), [pathname]);
 
+  // Slides away while reading down the page; returns as soon as you scroll up.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 12);
+      if (Math.abs(y - lastY) > 6) {
+        setHidden(y > lastY && y > 360);
+        lastY = y;
+      }
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -43,9 +53,9 @@ export function Header({ name, title }: { name: string; title: string }) {
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-[background-color,box-shadow] duration-500 ${
+      className={`sticky top-0 z-40 transition-[background-color,box-shadow,translate] duration-500 ease-[var(--ease-gentle)] focus-within:translate-y-0 motion-reduce:translate-y-0 ${
         scrolled ? "bg-ivory/92 shadow-[0_1px_0_rgba(81,70,59,0.1)] backdrop-blur-md" : "bg-ivory"
-      }`}
+      } ${hidden && !open ? "-translate-y-full" : "translate-y-0"}`}
     >
       <a
         href="#main"

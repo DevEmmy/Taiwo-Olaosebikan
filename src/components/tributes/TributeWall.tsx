@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Loader2, X } from "lucide-react";
 import type { PublicTribute } from "@/lib/types";
+import { revealProps } from "@/components/site/Reveal";
 import { Signature, formatSubmitted } from "./TributeLetter";
 
 const PREVIEW = 260;
@@ -72,11 +73,11 @@ export function TributeWall({
   return (
     <>
       <ul className="grid gap-x-12 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-        {tributes.map((t) => {
+        {tributes.map((t, i) => {
           const long = t.message.length > PREVIEW;
           const preview = long ? `${t.message.slice(0, PREVIEW).replace(/\s+\S*$/, "")}…` : t.message;
           return (
-            <li key={t.id} className="border-t border-sand-deep pt-8 pb-10">
+            <li key={t.id} className="border-t border-sand-deep pt-8 pb-10" {...revealProps("up", (i % 3) * 0.12)}>
               <article aria-labelledby={`t-${t.id}`} className="flex h-full flex-col">
                 <p className="text-xs tracking-wide text-mist">
                   <time dateTime={t.createdAt}>{formatSubmitted(t.createdAt)}</time>

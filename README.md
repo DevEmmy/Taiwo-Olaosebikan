@@ -232,4 +232,4 @@ Defined in `src/app/globals.css`:
 
 - **Colours:** ivory `#F7F3EC`, sand `#E8DED0`, muted gold `#A58B68` (decorative), deep gold `#7A6243` (small text, meets contrast requirements), earth `#51463B`, charcoal `#292725`.
 - **Type:** Cormorant Garamond for headings, Inter for body text. Both are self-hosted, so pages make no external font requests.
-- **Motion:** content fades in as you scroll, and stays visible without JavaScript or when the visitor prefers reduced motion.
+- **Motion:** add `<Reveal variant="…">` (or `revealProps()` in client components) to animate anything in as it enters the viewport and gently out as it leaves. Variants: `up` (default), `fade`, `left`, `right`, `scale`, `blur`, `mask` (photo curtain), `draw` / `draw-center` (gold lines). The homepage plays an opening sequence; the hero portrait drifts, the timeline draws itself and a progress line tracks reading on His Story (scroll-linked, where supported). The header slides away while scrolling down and returns on scroll up. Everything stays visible without JavaScript and is still when the visitor prefers reduced motion.
