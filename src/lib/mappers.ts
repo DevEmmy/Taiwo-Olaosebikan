@@ -81,6 +81,7 @@ export const toGalleryImage = (r: Row): GalleryImage => ({
   height: r.height ?? null,
   displayOrder: r.display_order,
   isFeatured: r.is_featured,
+  contributedBy: r.contributed_by ?? null,
 });
 
 export const toPublicTribute = (r: Row, imageUrl: string | null = null): PublicTribute => ({

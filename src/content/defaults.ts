@@ -12,6 +12,7 @@
 
 import type {
   BiographySection,
+  GalleryImage,
   LegacyItem,
   MemorialProfile,
   TimelineMilestone,
@@ -42,12 +43,57 @@ export const defaultProfile: MemorialProfile = {
   tributeCtaMessage:
     "Did you share a moment with him? Have a story, memory, or a few words you'd like to share? We would love to hear from you.",
   biography: null,
-  heroImage: null,
-  heroImageAlt: null,
-  welcomeImage: null,
-  welcomeImageAlt: null,
+  heroImage: "/photos/portrait-cream-agbada.jpg",
+  heroImageAlt: "Olaosebikan Taiwo smiling in a cream agbada with brown embroidery and a dark cap",
+  welcomeImage: "/photos/portrait-green-attire.jpg",
+  welcomeImageAlt: "Olaosebikan Taiwo smiling in a green patterned outfit and a green cap",
   updatedAt: null,
 };
+
+/** The first family photographs (files in /public/photos). Mirrors the migration. */
+export const defaultGallery: GalleryImage[] = [
+  {
+    file: "outdoors-together.jpg",
+    alt: "Olaosebikan Taiwo standing outdoors under a cloudy sky beside a young man in a suit, hard hat and green sash",
+    width: 1350,
+    height: 1800,
+    featured: true,
+  },
+  {
+    file: "portrait-cream-agbada.jpg",
+    alt: "Olaosebikan Taiwo smiling in a cream agbada with brown embroidery and a dark cap, against a blue backdrop",
+    width: 715,
+    height: 910,
+    featured: false,
+  },
+  {
+    file: "portrait-green-attire.jpg",
+    alt: "Olaosebikan Taiwo smiling in a green patterned outfit and a green cap",
+    width: 1350,
+    height: 1800,
+    featured: false,
+  },
+  {
+    file: "portrait-navy-suit.jpg",
+    alt: "Olaosebikan Taiwo in a navy shirt, trousers and hat, standing in front of a house with ornate iron gates",
+    width: 960,
+    height: 1280,
+    featured: false,
+  },
+].map((p, i) => ({
+  id: `default-photo-${i}`,
+  imageUrl: `/photos/${p.file}`,
+  storagePath: null,
+  caption: null,
+  altText: p.alt,
+  category: "other-memories",
+  imageDate: null,
+  width: p.width,
+  height: p.height,
+  displayOrder: i,
+  isFeatured: p.featured,
+  contributedBy: null,
+}));
 
 export const defaultBiography: BiographySection[] = [
   {

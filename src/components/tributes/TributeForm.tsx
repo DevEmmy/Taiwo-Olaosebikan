@@ -131,7 +131,8 @@ export function TributeForm({ name }: { name: string }) {
           <ShareButtons name={name} className="mt-5 justify-center" />
         </div>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/tributes" className="btn btn-primary">Read tributes</Link>
+          <Link href="/share-photos" className="btn btn-primary">Share photographs</Link>
+          <Link href="/tributes" className="btn btn-outline">Read tributes</Link>
           <Link href="/" className="btn btn-outline">Return home</Link>
         </div>
       </div>

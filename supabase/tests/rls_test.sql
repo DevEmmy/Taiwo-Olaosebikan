@@ -64,3 +64,41 @@ do $$ begin
   if (select tagline from public.memorial_profile) <> 'Edited by admin' then raise exception 'admin edit failed'; end if;
 end $$;
 select 'ALL RLS TESTS PASSED' as result;
+
+-- ---------------------------------------------------------------------------
+-- Photo submissions (migration 2)
+-- ---------------------------------------------------------------------------
+set role service_role;
+insert into public.photo_submissions (batch_id, contributor_name, relationship, email_private, title, image_path)
+values (gen_random_uuid(), 'Photo Person', 'relative', 'photo@example.com', 'At the reunion', 'photos/2026-12/x.jpg');
+reset role;
+
+set role anon;
+do $$ begin
+  perform 1 from public.photo_submissions;
+  raise exception 'anon could read photo submissions';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
+  insert into public.photo_submissions (batch_id, contributor_name, relationship, title, image_path)
+  values (gen_random_uuid(), 'Sneaky', 'friend', 'x', 'photos/y.jpg');
+  raise exception 'anon could insert photo submissions';
+exception when insufficient_privilege then null; end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ begin
+  if (select count(*) from public.photo_submissions) <> 0 then raise exception 'non-admin can read photo submissions'; end if;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$ begin
+  if (select count(*) from public.photo_submissions) <> 1 then raise exception 'admin cannot read photo submissions'; end if;
+end $$;
+update public.photo_submissions set status = 'approved';
+reset role;
+
+do $$ begin
+  if (select count(*) from public.gallery_images where image_url like '/photos/%') <> 4 then raise exception 'family photos not seeded'; end if;
+  if (select hero_image from public.memorial_profile) is distinct from '/photos/portrait-cream-agbada.jpg' then raise exception 'hero not set'; end if;
+end $$;
+select 'PHOTO TESTS PASSED' as result;

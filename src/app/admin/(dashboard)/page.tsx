@@ -10,7 +10,7 @@ export default async function AdminOverview() {
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
   const t = () => db.from("tributes").select("id", { count: "exact", head: true });
 
-  const [total, pending, approved, rejected, featured, photos, profile, bioPh, timePh, legacyPh, recent] =
+  const [total, pending, approved, rejected, featured, photos, profile, bioPh, timePh, legacyPh, recent, sharedPending] =
     await Promise.all([
       count(t()),
       count(t().eq("status", "pending")),
@@ -28,6 +28,7 @@ export default async function AdminOverview() {
         .eq("status", "pending")
         .order("created_at", { ascending: false })
         .limit(5),
+      count(db.from("photo_submissions").select("id", { count: "exact", head: true }).eq("status", "pending")),
     ]);
 
   const p = profile.data;
@@ -38,6 +39,7 @@ export default async function AdminOverview() {
     { label: "Rejected", value: rejected, href: "/admin/tributes?status=rejected" },
     { label: "Featured tributes", value: featured, href: "/admin/tributes?status=featured" },
     { label: "Photographs", value: photos, href: "/admin/gallery" },
+    { label: "Shared photos to review", value: sharedPending, href: "/admin/photos", highlight: sharedPending > 0 },
   ];
 
   const checklist = [
@@ -53,7 +55,7 @@ export default async function AdminOverview() {
     <>
       <AdminPageHeader title="Overview" description="Everything about the memorial at a glance." />
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {stats.map((s) => (
           <li key={s.label}>
             <Link
@@ -122,9 +124,12 @@ export default async function AdminOverview() {
       <section className="mt-8 rounded-xl border border-sand-deep bg-paper p-6" aria-labelledby="invite-heading">
         <h2 id="invite-heading" className="text-2xl">Invite people to share memories</h2>
         <p className="mt-1 text-sm text-mist">
-          Sends a prefilled WhatsApp message with the link to the tribute page.
+          Sends a prefilled WhatsApp message with the link to the tribute or photo-sharing page.
         </p>
-        <ShareButtons name={p?.full_name ?? "Olaosebikan Taiwo"} className="mt-5" />
+        <p className="mt-5 text-sm font-medium text-earth">Tributes</p>
+        <ShareButtons name={p?.full_name ?? "Olaosebikan Taiwo"} className="mt-2" />
+        <p className="mt-6 text-sm font-medium text-earth">Photographs</p>
+        <ShareButtons name={p?.full_name ?? "Olaosebikan Taiwo"} path="/share-photos" variant="photos" className="mt-2" />
       </section>
     </>
   );

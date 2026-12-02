@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ImagePlus } from "lucide-react";
 import { GalleryGrid } from "@/components/gallery/GalleryGrid";
 import { Reveal } from "@/components/site/Reveal";
 import { getGallery, getProfile } from "@/lib/data";
@@ -28,14 +29,20 @@ export default async function GalleryPage() {
         <p className="prose-memorial mt-6 max-w-xl">
           Moments from the life of {profile.fullName}, kept together for his family and everyone who loved him.
         </p>
+        <Link href="/share-photos" className="btn btn-outline mt-8">
+          <ImagePlus aria-hidden className="size-4 text-gold-deep" />
+          Share your photographs
+        </Link>
       </Reveal>
       <Suspense>
         <GalleryGrid images={images} />
       </Suspense>
       <div className="mt-20 border-t border-sand pt-10 text-center">
-        <p className="text-earth">Have a photograph of him?</p>
-        <Link href="/write-a-tribute" className="btn btn-outline mt-5">
-          Share it with your tribute
+        <p className="font-serif text-2xl text-charcoal">Have a photograph of him?</p>
+        <p className="mt-2 text-earth">Add it to his album — the family reviews every photograph before it appears.</p>
+        <Link href="/share-photos" className="btn btn-primary mt-6">
+          <ImagePlus aria-hidden className="size-4" />
+          Share Photographs
         </Link>
       </div>
     </div>

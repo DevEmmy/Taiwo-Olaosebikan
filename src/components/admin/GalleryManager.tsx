@@ -214,6 +214,7 @@ function GalleryCard({
         </div>
         <span className="absolute top-2 right-2 rounded-full bg-paper/90 px-2 py-0.5 text-xs text-earth">#{index + 1}</span>
       </div>
+      {image.contributedBy && <p className="px-4 pt-3 text-xs text-mist">Shared by {image.contributedBy}</p>}
       <form
         className="flex flex-1 flex-col gap-3 p-4"
         onSubmit={(e) => {
@@ -221,8 +222,8 @@ function GalleryCard({
           run(() => updateGalleryImage({ id, ...form }), refresh);
         }}
       >
-        <label className="sr-only" htmlFor={`cap-${id}`}>Caption</label>
-        <input id={`cap-${id}`} className="field min-h-10 py-2 text-sm" placeholder="Caption" value={form.caption} maxLength={500} onChange={(e) => setForm({ ...form, caption: e.target.value })} />
+        <label className="sr-only" htmlFor={`cap-${id}`}>Title or caption</label>
+        <input id={`cap-${id}`} className="field min-h-10 py-2 text-sm" placeholder="Title / caption" value={form.caption} maxLength={500} onChange={(e) => setForm({ ...form, caption: e.target.value })} />
         <div className="grid grid-cols-2 gap-2">
           <label className="sr-only" htmlFor={`cat-${id}`}>Category</label>
           <select id={`cat-${id}`} className="field min-h-10 py-2 text-sm" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as GalleryCategory })}>

@@ -37,7 +37,9 @@ export default async function HomePage() {
     birthDate: profile.dateOfBirth,
     deathDate: profile.dateOfPassing,
     url: siteUrl,
-    ...(profile.heroImage ? { image: profile.heroImage } : {}),
+    ...(profile.heroImage
+      ? { image: profile.heroImage.startsWith("http") ? profile.heroImage : `${siteUrl}${profile.heroImage}` }
+      : {}),
   };
 
   return (
@@ -173,9 +175,14 @@ export default async function HomePage() {
                 Moments we hold close
               </h2>
             </Reveal>
-            <Link href="/gallery" className="link-underline self-start text-sm font-medium text-charcoal sm:self-auto">
-              View All Memories
-            </Link>
+            <div className="flex items-center gap-6 self-start sm:self-auto">
+              <Link href="/share-photos" className="link-underline text-sm font-medium text-gold-deep">
+                Share a Photograph
+              </Link>
+              <Link href="/gallery" className="link-underline text-sm font-medium text-charcoal">
+                View All Memories
+              </Link>
+            </div>
           </div>
           <div className="mt-14 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-12 lg:grid-rows-2">
             {Array.from({ length: 5 }).map((_, i) => {

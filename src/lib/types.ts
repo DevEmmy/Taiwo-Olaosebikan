@@ -65,6 +65,8 @@ export type GalleryImage = {
   height: number | null;
   displayOrder: number;
   isFeatured: boolean;
+  /** Name of the visitor who shared it, for photos approved from submissions. */
+  contributedBy: string | null;
 };
 
 /** A tribute as the public may see it — never includes contributor email. */

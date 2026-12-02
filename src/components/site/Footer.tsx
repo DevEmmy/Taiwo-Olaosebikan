@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { MemorialProfile } from "@/lib/types";
 import { formatLifeDates } from "@/lib/site";
-import { NAV_LINKS, WRITE_TRIBUTE } from "./nav-links";
+import { NAV_LINKS, SHARE_PHOTOS, WRITE_TRIBUTE } from "./nav-links";
 import { ShareButtons } from "./ShareButtons";
 
 export function Footer({ profile }: { profile: MemorialProfile }) {
@@ -22,7 +22,7 @@ export function Footer({ profile }: { profile: MemorialProfile }) {
             <nav aria-label="Footer">
               <p className="eyebrow text-gold">Explore</p>
               <ul className="mt-5 space-y-3">
-                {[...NAV_LINKS, WRITE_TRIBUTE].map((l) => (
+                {[...NAV_LINKS, SHARE_PHOTOS, WRITE_TRIBUTE].map((l) => (
                   <li key={l.href}>
                     <Link href={l.href} className="text-sand/90 transition-colors hover:text-ivory">
                       {l.label}

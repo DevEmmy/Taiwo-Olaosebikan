@@ -5,7 +5,8 @@
 insert into public.memorial_profile (
   id, full_name, date_of_birth, date_of_passing, memorial_title, tagline,
   introduction, welcome_heading, welcome_message, story_heading, story_preview,
-  legacy_heading, legacy_intro, tribute_cta_heading, tribute_cta_message
+  legacy_heading, legacy_intro, tribute_cta_heading, tribute_cta_message,
+  hero_image, hero_image_alt, welcome_image, welcome_image_alt
 ) values (
   1,
   'Olaosebikan Taiwo',
@@ -21,7 +22,11 @@ insert into public.memorial_profile (
   'More than the years he lived, we celebrate the lives he touched.',
   'The values he held, the lessons he passed on, and the way he made people feel continue in everyone who knew him.',
   'Your memories are part of his story.',
-  'Did you share a moment with him? Have a story, memory, or a few words you''d like to share? We would love to hear from you.'
+  'Did you share a moment with him? Have a story, memory, or a few words you''d like to share? We would love to hear from you.',
+  '/photos/portrait-cream-agbada.jpg',
+  'Olaosebikan Taiwo smiling in a cream agbada with brown embroidery and a dark cap',
+  '/photos/portrait-green-attire.jpg',
+  'Olaosebikan Taiwo smiling in a green patterned outfit and a green cap'
 ) on conflict (id) do nothing;
 
 insert into public.biography_sections (slug, title, body, display_order, is_placeholder) values

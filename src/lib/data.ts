@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import {
   defaultBiography,
+  defaultGallery,
   defaultLegacy,
   defaultProfile,
   defaultTimeline,
@@ -68,7 +69,7 @@ export const getTimeline = cache(async (): Promise<TimelineMilestone[]> => {
 
 export const getGallery = cache(async (): Promise<GalleryImage[]> => {
   const db = createPublicClient();
-  if (!db) return [];
+  if (!db) return defaultGallery;
   const { data, error } = await db
     .from("gallery_images")
     .select("*")

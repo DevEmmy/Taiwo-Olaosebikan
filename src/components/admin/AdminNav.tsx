@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileText,
   Heart,
+  ImagePlus,
   Images,
   LayoutDashboard,
   ListOrdered,
@@ -22,20 +23,21 @@ const LINKS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/tributes", label: "Tributes", icon: MessageSquareHeart, badge: true },
   { href: "/admin/gallery", label: "Gallery", icon: Images },
+  { href: "/admin/photos", label: "Shared photos", icon: ImagePlus, photoBadge: true },
   { href: "/admin/content", label: "Memorial content", icon: FileText },
   { href: "/admin/story", label: "His Story", icon: BookOpen },
   { href: "/admin/timeline", label: "Timeline", icon: ListOrdered },
   { href: "/admin/legacy", label: "Legacy", icon: Heart },
 ];
 
-export function AdminNav({ email, pending }: { email: string | null; pending: number }) {
+export function AdminNav({ email, pending, pendingPhotos }: { email: string | null; pending: number; pendingPhotos: number }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   const nav = (
     <nav aria-label="Dashboard" className="flex flex-col gap-1">
-      {LINKS.map(({ href, label, icon: Icon, badge }) => (
+      {LINKS.map(({ href, label, icon: Icon, badge, photoBadge }) => (
         <Link
           key={href}
           href={href}
@@ -47,9 +49,9 @@ export function AdminNav({ email, pending }: { email: string | null; pending: nu
         >
           <Icon aria-hidden className="size-4" />
           <span className="flex-1">{label}</span>
-          {badge && pending > 0 && (
+          {((badge && pending > 0) || (photoBadge && pendingPhotos > 0)) && (
             <span className="rounded-full bg-gold px-2 py-0.5 text-[0.7rem] font-semibold text-white">
-              {pending}
+              {badge ? pending : pendingPhotos}
               <span className="sr-only"> pending</span>
             </span>
           )}
@@ -84,7 +86,7 @@ export function AdminNav({ email, pending }: { email: string | null; pending: nu
         >
           <Menu aria-hidden className="size-5" />
           <span className="sr-only">Open dashboard menu</span>
-          {pending > 0 && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-gold" />}
+          {pending + pendingPhotos > 0 && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-gold" />}
         </button>
       </div>
       {open && (

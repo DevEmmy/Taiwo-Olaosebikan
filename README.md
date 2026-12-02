@@ -17,12 +17,14 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase (Postgres
 | `/gallery` | Masonry archive with category filters, full-screen lightbox (keyboard, swipe), shareable photo links (`/gallery?photo=<id>`) |
 | `/tributes` | Approved tributes as letters, featured tributes, "read full tribute" view, load more |
 | `/write-a-tribute` | No-account submission form with validation, character counter, photo preview, upload progress |
+| `/share-photos` | Anyone can share up to 10 photographs at a time, each with a title and optional date. The family approves each one into the gallery, credited "Shared by …" |
 
 **Family dashboard** (`/admin`, administrators only)
 
 - Overview: tribute counts by status, photographs, a checklist of content still marked as placeholder
 - Tributes: search, filter, read, edit, approve, reject, return to pending, feature/unfeature, delete
-- Gallery: bulk upload with progress, captions, categories, dates, descriptions, reorder, feature, delete, set hero portrait
+- Gallery: bulk upload with progress, titles/captions, categories, dates, descriptions, reorder, feature, delete, set hero portrait
+- Shared photos: review photographs sent in by visitors — edit the title, pick a category, approve into the gallery (with or without a "Shared by" credit), decline or delete
 - Memorial content: name, dates, every homepage message, hero and welcome photographs
 - His Story, Timeline and Legacy editors
 
@@ -34,7 +36,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase (Postgres
 
 Only the details the family provided are presented as fact: his name, dates of birth and passing, the memorial title, tagline and messages. Every other piece of content (biography chapters, legacy items, timeline milestones) starts **marked as a placeholder**. Visitors see placeholders as "still being written / to be shared by the family", never as biography. Placeholders are highlighted in the dashboard and listed on the Overview checklist. Saving real text into a chapter clears its placeholder flag automatically.
 
-No faces are generated. Until a portrait is uploaded, the hero shows an "OT" monogram in an arched frame.
+No faces are generated. The first family photographs ship with the site in `public/photos/` (resized, with metadata removed); the studio portrait is the homepage hero and social preview. If every portrait is removed, the hero shows an "OT" monogram in an arched frame.
 
 ---
 
@@ -51,7 +53,10 @@ Use **either** option.
 **Option A: SQL Editor (no tools needed).** In Supabase → SQL Editor, run these files in order:
 
 1. `supabase/migrations/20261202000000_initial_schema.sql`
-2. `supabase/seed.sql`
+2. `supabase/migrations/20261202010000_photo_submissions_and_family_photos.sql`
+3. `supabase/seed.sql`
+
+> Already ran the first two files before photo sharing was added? Just run file 2 — it also adds the first family photographs and sets the homepage portraits if none are chosen.
 
 **Option B: Supabase CLI.**
 
@@ -65,7 +70,7 @@ npx supabase db push              # applies supabase/migrations
 This creates all tables, Row Level Security policies, column privileges, and two storage buckets:
 
 - `gallery`: public. Holds gallery, portrait, story and timeline photographs.
-- `tribute-photos`: private. Holds visitor uploads, shown only through short-lived signed URLs after approval.
+- `tribute-photos`: private. Holds everything visitors upload (tribute photos and shared photographs). Tribute photos are shown through short-lived signed URLs after approval; approved shared photographs are copied into `gallery`.
 
 ### 3. Create your administrator account
 
@@ -169,6 +174,7 @@ Everything is editable from the dashboard. There is no need to touch code:
 | Timeline milestones | `/admin/timeline` |
 | Values, teachings, sayings | `/admin/legacy` |
 | Photographs | `/admin/gallery`. The star features a photo on the homepage collage; the portrait button makes it the hero image |
+| Photographs shared by visitors | `/admin/photos`. Approve to add to the gallery |
 | Tributes | `/admin/tributes`. Approve to publish, star to feature on the homepage |
 
 Changes appear on the public site immediately.

@@ -26,6 +26,15 @@ export function whatsappInviteMessage(name: string, tributeUrl: string): string 
   ].join("\n\n");
 }
 
+export function whatsappPhotoInviteMessage(name: string, shareUrl: string): string {
+  return [
+    `Hello, we're gathering photographs of ${name} for his memorial website.`,
+    "If you have any pictures of him, we would love for you to add them to his album.",
+    `You can share them here: ${shareUrl}`,
+    "Thank you for being part of his story.",
+  ].join("\n\n");
+}
+
 export function whatsappShareUrl(message: string): string {
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }

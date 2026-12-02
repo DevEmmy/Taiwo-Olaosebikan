@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getProfile } from "@/lib/data";
 import { formatLifeDates } from "@/lib/site";
+import { getRequestSiteUrl } from "@/lib/site-server";
 import { cormorantItalic, cormorantRegular } from "./og-fonts";
 
 export const runtime = "nodejs";
@@ -8,6 +9,24 @@ export const dynamic = "force-dynamic";
 export const alt = "In loving memory — A Life of Love and Legacy";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+/** Fetches the portrait as a data URI; null (monogram fallback) on any failure. */
+async function loadPortrait(src: string): Promise<string | null> {
+  try {
+    const url = src.startsWith("http") ? src : `${await getRequestSiteUrl()}${src.startsWith("/") ? "" : "/"}${src}`;
+    const res = await fetch(url);
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !/^image\/(jpeg|png|webp)/.test(type)) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return `data:${type.split(";")[0]};base64,${btoa(binary)}`;
+  } catch {
+    return null;
+  }
+}
 
 function fontData(base64: string): ArrayBuffer {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
@@ -20,6 +39,7 @@ function fontData(base64: string): ArrayBuffer {
  */
 export default async function OpenGraphImage() {
   const profile = await getProfile();
+  const portrait = profile.heroImage ? await loadPortrait(profile.heroImage) : null;
   const regular = fontData(cormorantRegular);
   const italic = fontData(cormorantItalic);
   const dates = formatLifeDates(profile.dateOfBirth, profile.dateOfPassing);
@@ -53,9 +73,9 @@ export default async function OpenGraphImage() {
               border: "1px solid #A58B68",
             }}
           >
-            {profile.heroImage ? (
+            {portrait ? (
                
-              <img src={profile.heroImage} alt="" width={340} height={460} style={{ objectFit: "cover", width: 340, height: 460 }} />
+              <img src={portrait} alt="" width={340} height={460} style={{ objectFit: "cover", width: 340, height: 460 }} />
             ) : (
               <div style={{ fontSize: 130, fontFamily: "CormorantItalic", color: "#A58B68" }}>{initials}</div>
             )}

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Menu, PenLine, X } from "lucide-react";
-import { NAV_LINKS, WRITE_TRIBUTE } from "./nav-links";
+import { NAV_LINKS, SHARE_PHOTOS, WRITE_TRIBUTE } from "./nav-links";
 
 export function Header({ name, title }: { name: string; title: string }) {
   const pathname = usePathname();
@@ -131,12 +131,12 @@ export function Header({ name, title }: { name: string; title: string }) {
             </button>
           </div>
           <nav aria-label="Mobile" className="flex flex-1 flex-col justify-center gap-2 px-8 pb-16">
-            {[...NAV_LINKS, WRITE_TRIBUTE].map((l, i) => (
+            {[...NAV_LINKS, SHARE_PHOTOS, WRITE_TRIBUTE].map((l, i) => (
               <Link
                 key={l.href}
                 href={l.href}
                 aria-current={isActive(l.href) ? "page" : undefined}
-                className="group flex items-baseline gap-4 border-b border-sand py-4 font-serif text-4xl text-charcoal"
+                className="group flex items-baseline gap-4 border-b border-sand py-3.5 font-serif text-[2.1rem] leading-tight text-charcoal"
               >
                 <span className="eyebrow w-6 text-[0.65rem]">{String(i + 1).padStart(2, "0")}</span>
                 <span className={isActive(l.href) ? "italic text-gold-deep" : ""}>{l.label}</span>

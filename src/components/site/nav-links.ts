@@ -6,3 +6,4 @@ export const NAV_LINKS = [
 ] as const;
 
 export const WRITE_TRIBUTE = { href: "/write-a-tribute", label: "Write a Tribute" } as const;
+export const SHARE_PHOTOS = { href: "/share-photos", label: "Share Photographs" } as const;

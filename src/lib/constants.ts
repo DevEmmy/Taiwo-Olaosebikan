@@ -64,7 +64,16 @@ export const MIN_FILL_SECONDS = 4;
 
 export const TRIBUTES_PAGE_SIZE = 9;
 
+/** Most photographs a visitor can share in one go. */
+export const PHOTO_SHARE_MAX = 10;
+export const PHOTO_TITLE_MAX = 120;
+
 /** Public bucket for gallery, portrait and biography photos. */
 export const GALLERY_BUCKET = "gallery";
-/** Private bucket; approved photos are shown through short-lived signed URLs. */
+/**
+ * Private bucket for everything visitors upload (tribute photos under
+ * `submissions/`, shared photographs under `photos/`). Approved tribute photos
+ * are shown through signed URLs; approved shared photos are copied to the
+ * public gallery bucket.
+ */
 export const TRIBUTE_BUCKET = "tribute-photos";

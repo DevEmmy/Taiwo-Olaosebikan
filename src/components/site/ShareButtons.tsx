@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
-import { whatsappInviteMessage, whatsappShareUrl } from "@/lib/site";
+import { whatsappInviteMessage, whatsappPhotoInviteMessage, whatsappShareUrl } from "@/lib/site";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -25,8 +25,8 @@ export function ShareButtons({
   tone = "light",
 }: {
   name: string;
-  /** invite: prefilled "leave a tribute" WhatsApp message. link: plain page link. */
-  variant?: "invite" | "link";
+  /** invite: "leave a tribute" message. photos: "share photographs" message. link: plain page link. */
+  variant?: "invite" | "photos" | "link";
   path?: string;
   shareTitle?: string;
   className?: string;
@@ -45,7 +45,9 @@ export function ShareButtons({
   const message =
     variant === "invite"
       ? whatsappInviteMessage(name, url)
-      : `In loving memory of ${name}. ${url}`;
+      : variant === "photos"
+        ? whatsappPhotoInviteMessage(name, url)
+        : `In loving memory of ${name}. ${url}`;
 
   async function nativeShare() {
     try {

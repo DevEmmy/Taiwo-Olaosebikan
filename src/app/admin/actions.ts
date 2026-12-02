@@ -13,6 +13,7 @@ import {
   legacyItemSchema,
   milestoneSchema,
   newGalleryImageSchema,
+  photoReviewSchema,
   profileSchema,
 } from "@/lib/validation";
 
@@ -432,5 +433,105 @@ export async function deleteMilestone(id: string) {
     if (err) return err;
     refreshPublicSite();
     return { ok: true, message: "Milestone deleted." };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Photographs shared by visitors
+// ---------------------------------------------------------------------------
+
+/**
+ * Approves a shared photograph: copies it from the private bucket into the
+ * public gallery bucket, creates the gallery entry, and marks it approved.
+ */
+export async function approvePhotoSubmission(input: unknown) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    const d = photoReviewSchema.parse(input);
+    const { data: sub } = await db.from("photo_submissions").select("*").eq("id", d.id).maybeSingle();
+    if (!sub) return { ok: false, message: "This photograph no longer exists." };
+    if (sub.status === "approved") return { ok: false, message: "This photograph is already in the gallery." };
+
+    const { data: blob, error: dlError } = await db.storage.from(TRIBUTE_BUCKET).download(sub.image_path);
+    if (dlError || !blob) return dbError(dlError ?? { message: "missing" }, "The photograph file could not be read.")!;
+    const ext = sub.image_path.split(".").pop() ?? "jpg";
+    const path = `gallery/shared-${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID()}.${ext}`;
+    const { error: upError } = await db.storage
+      .from(GALLERY_BUCKET)
+      .upload(path, blob, { contentType: blob.type || `image/${ext === "jpg" ? "jpeg" : ext}`, upsert: false });
+    if (upError) return dbError(upError, "The photograph could not be added to the gallery.")!;
+    const imageUrl = db.storage.from(GALLERY_BUCKET).getPublicUrl(path).data.publicUrl;
+
+    const { data: last } = await db
+      .from("gallery_images")
+      .select("display_order")
+      .order("display_order", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const { data: image, error: insError } = await db
+      .from("gallery_images")
+      .insert({
+        image_url: imageUrl,
+        storage_path: path,
+        caption: d.title,
+        image_date: d.imageDate,
+        category: d.category,
+        width: sub.width,
+        height: sub.height,
+        contributed_by: d.credit ? sub.contributor_name : null,
+        display_order: (last?.display_order ?? -1) + 1,
+      })
+      .select("id")
+      .single();
+    if (insError || !image) {
+      await db.storage.from(GALLERY_BUCKET).remove([path]);
+      return dbError(insError ?? { message: "insert" }, "The photograph could not be added to the gallery.")!;
+    }
+
+    await db
+      .from("photo_submissions")
+      .update({ status: "approved", gallery_image_id: image.id, title: d.title, image_date: d.imageDate })
+      .eq("id", d.id);
+    // The private copy is no longer needed.
+    await db.storage.from(TRIBUTE_BUCKET).remove([sub.image_path]);
+    refreshPublicSite();
+    return { ok: true, message: "Approved and added to the gallery." };
+  });
+}
+
+export async function setPhotoSubmissionStatus(id: string, status: "pending" | "rejected") {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    z.enum(["pending", "rejected"]).parse(status);
+    const { data: sub } = await db.from("photo_submissions").select("status").eq("id", id).maybeSingle();
+    if (sub?.status === "approved") {
+      return { ok: false, message: "This photograph is already in the gallery. Remove it from the Gallery page instead." };
+    }
+    const { error } = await db.from("photo_submissions").update({ status }).eq("id", id);
+    const err = dbError(error);
+    if (err) return err;
+    return { ok: true, message: status === "rejected" ? "Photograph declined. It will not be shown." : "Moved back to pending." };
+  });
+}
+
+export async function deletePhotoSubmission(id: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const { data: sub } = await db.from("photo_submissions").select("image_path, status").eq("id", id).maybeSingle();
+    const { error } = await db.from("photo_submissions").delete().eq("id", id);
+    const err = dbError(error, "The submission could not be deleted.");
+    if (err) return err;
+    if (sub?.image_path && sub.status !== "approved") {
+      await db.storage.from(TRIBUTE_BUCKET).remove([sub.image_path]);
+    }
+    return {
+      ok: true,
+      message:
+        sub?.status === "approved"
+          ? "Submission record deleted. The photograph stays in the gallery."
+          : "Submission deleted permanently.",
+    };
   });
 }

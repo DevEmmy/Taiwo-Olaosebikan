@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   GALLERY_CATEGORY_VALUES,
+  PHOTO_TITLE_MAX,
   RELATIONSHIP_VALUES,
   TRIBUTE_LIMITS as L,
 } from "@/lib/constants";
@@ -55,6 +56,28 @@ export const tributeSchema = z.object({
 });
 
 export type TributeInput = z.input<typeof tributeSchema>;
+
+/** Who is sharing photographs (the photos themselves are validated separately). */
+export const photoContributorSchema = tributeSchema.pick({
+  contributorName: true,
+  relationship: true,
+  email: true,
+});
+
+/** Title and optional date for one shared photograph. */
+export const photoItemSchema = z.object({
+  title: text(PHOTO_TITLE_MAX).pipe(z.string().min(1, "Please give this photograph a title.")),
+  imageDate: optionalText(60),
+});
+
+/** Admin review of a shared photograph before it goes into the gallery. */
+export const photoReviewSchema = z.object({
+  id: z.uuid(),
+  title: text(PHOTO_TITLE_MAX).pipe(z.string().min(1, "A title is required.")),
+  imageDate: optionalText(60),
+  category: z.enum(GALLERY_CATEGORY_VALUES),
+  credit: z.boolean(),
+});
 export type TributeData = z.output<typeof tributeSchema>;
 
 /** Heuristic spam signals beyond the honeypot and timing checks. */
@@ -96,7 +119,8 @@ const url = z
   .string()
   .optional()
   .transform((v) => (v ?? "").trim())
-  .pipe(z.union([z.literal(""), z.url().max(2048)]))
+  // Full URLs (Supabase Storage) or site paths for photos bundled with the site (/photos/…).
+  .pipe(z.union([z.literal(""), z.url().max(2048), z.string().regex(/^\/[\w\-./]+$/, "Invalid image path.")]))
   .transform((v) => (v === "" ? null : v));
 
 export const profileSchema = z

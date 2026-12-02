@@ -163,10 +163,14 @@ export function GalleryGrid({ images }: { images: GalleryImage[] }) {
                   className="object-cover transition-transform duration-[1.2s] ease-[var(--ease-gentle)] group-hover:scale-[1.03]"
                 />
               </span>
-              {(img.caption || img.imageDate) && (
+              {(img.caption || img.imageDate || img.contributedBy) && (
                 <span className="mt-3 block px-0.5">
                   {img.caption && <span className="block font-serif text-lg leading-snug text-charcoal">{img.caption}</span>}
-                  {img.imageDate && <span className="mt-1 block text-xs tracking-wide text-mist">{img.imageDate}</span>}
+                  {(img.imageDate || img.contributedBy) && (
+                    <span className="mt-1 block text-xs tracking-wide text-mist">
+                      {[img.imageDate, img.contributedBy && `Shared by ${img.contributedBy}`].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
                 </span>
               )}
             </button>
@@ -257,7 +261,11 @@ export function GalleryGrid({ images }: { images: GalleryImage[] }) {
 
             <div className="px-5 pt-4 pb-6 text-center sm:pb-8">
               {active.caption && <p className="mx-auto max-w-2xl font-serif text-xl text-ivory sm:text-2xl">{active.caption}</p>}
-              {active.imageDate && <p className="mt-1 text-sm text-sand/70">{active.imageDate}</p>}
+              {(active.imageDate || active.contributedBy) && (
+                <p className="mt-1 text-sm text-sand/70">
+                  {[active.imageDate, active.contributedBy && `Shared by ${active.contributedBy}`].filter(Boolean).join(" · ")}
+                </p>
+              )}
               {list.length > 1 && (
                 <div className="mt-4 flex justify-center gap-3 sm:hidden">
                   <button type="button" onClick={() => step(-1)} className="grid size-12 place-items-center rounded-full bg-ivory/10">
@@ -286,7 +294,7 @@ function GalleryEmpty() {
         <p className="font-serif text-3xl text-charcoal">The album is being gathered.</p>
         <p className="prose-memorial mt-4">
           Photographs of his life will appear here as the family collects them. If you have a photograph of him,
-          you can attach it to your tribute.
+          you can share it from the Share Photographs page.
         </p>
       </div>
       <ul aria-hidden className="mt-14 columns-2 gap-3 opacity-80 sm:gap-5 md:columns-3">
