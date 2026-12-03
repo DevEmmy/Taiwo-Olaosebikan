@@ -38,6 +38,17 @@ export async function GET() {
     if (error) submissionsDetail = hint(error.message);
   }
 
+  // Names only (never values) of runtime settings that look Supabase-related,
+  // to spot typos or a secret saved in the wrong place.
+  let runtimeNames: string[] = [];
+  try {
+    runtimeNames = Object.keys(process.env)
+      .filter((k) => /supabase|secret|service|salt|site_url/i.test(k))
+      .sort();
+  } catch {
+    runtimeNames = [];
+  }
+
   const ready = database === "ok" && submissions === "ok";
   return NextResponse.json(
     {
@@ -46,6 +57,7 @@ export async function GET() {
         ? "Everything is connected. Tributes and photographs can be received."
         : "Something is missing — see the details below.",
       settings,
+      runtimeSettingNames: runtimeNames,
       database: { status: database, detail: databaseDetail },
       submissions: { status: submissions, detail: submissionsDetail },
     },
