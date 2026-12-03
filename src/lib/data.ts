@@ -163,3 +163,14 @@ export async function getApprovedTribute(id: string): Promise<PublicTribute | nu
   const urls = await signTributeImages([data]);
   return toPublicTribute(data, data.image_path ? urls.get(data.image_path) ?? null : null);
 }
+
+/**
+ * Tributes for the homepage: featured ones first, topped up with the most
+ * recently approved, plus the total number of approved tributes.
+ */
+export async function getHomeTributes(limit = 6): Promise<{ tributes: PublicTribute[]; total: number }> {
+  const [featured, latest] = await Promise.all([getFeaturedTributes(limit), getApprovedTributes(1, limit)]);
+  const seen = new Set(featured.map((t) => t.id));
+  const tributes = [...featured, ...latest.tributes.filter((t) => !seen.has(t.id))].slice(0, limit);
+  return { tributes, total: latest.total };
+}

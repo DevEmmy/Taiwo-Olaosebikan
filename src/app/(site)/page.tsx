@@ -1,14 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowDown, PenLine } from "lucide-react";
-import { Paragraphs, SectionHeading } from "@/components/site/Paragraphs";
+import { Paragraphs } from "@/components/site/Paragraphs";
 import { PhotoSlot, Portrait } from "@/components/site/Portrait";
 import { Reveal } from "@/components/site/Reveal";
 import { ShareButtons } from "@/components/site/ShareButtons";
 import { TributeLetter } from "@/components/tributes/TributeLetter";
 import {
   getBiography,
-  getFeaturedTributes,
+  getHomeTributes,
   getGalleryPreview,
   getLegacy,
   getProfile,
@@ -21,13 +21,13 @@ export const dynamic = "force-dynamic";
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
 export default async function HomePage() {
-  const [siteUrl, profile, biography, gallery, legacy, featured] = await Promise.all([
+  const [siteUrl, profile, biography, gallery, legacy, homeTributes] = await Promise.all([
     getRequestSiteUrl(),
     getProfile(),
     getBiography(),
     getGalleryPreview(5),
     getLegacy(),
-    getFeaturedTributes(3),
+    getHomeTributes(6),
   ]);
   const [firstName, ...rest] = profile.fullName.split(" ");
   const jsonLd = {
@@ -259,25 +259,46 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* F — Featured tributes */}
-      {featured.length > 0 && (
-        <section className="paper border-y border-sand py-24 sm:py-32" aria-labelledby="featured-heading">
+      {/* F — Tributes (featured first, then the most recent) */}
+      {homeTributes.tributes.length > 0 && (
+        <section className="paper border-y border-sand py-24 sm:py-32" aria-labelledby="tributes-heading">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              <SectionHeading eyebrow="Tributes" title="Words from those who loved him" />
+              <Reveal>
+                <p className="eyebrow">Tributes</p>
+                <h2 id="tributes-heading" className="mt-4 max-w-2xl text-4xl leading-[1.1] sm:text-5xl">
+                  Words from those who loved him
+                </h2>
+              </Reveal>
               <Link href="/tributes" className="link-underline self-start text-sm font-medium sm:self-auto">
-                Read All Tributes
+                View all tributes
               </Link>
             </div>
-            <div className="mt-16 grid gap-10 lg:grid-cols-3">
-              {featured.map((t, i) => (
-                <Reveal key={t.id} variant="scale" delay={i * 0.12}>
-                  <Link href={`/tributes?read=${t.id}`} className="block h-full transition-transform duration-500 hover:-translate-y-1">
-                    <TributeLetter tribute={t} excerpt={320} />
+            <ul className="mt-16 gap-8 md:columns-2 lg:columns-3 lg:gap-10">
+              {homeTributes.tributes.map((t, i) => (
+                <Reveal
+                  as="li"
+                  key={t.id}
+                  variant="scale"
+                  delay={(i % 3) * 0.12}
+                  // 3 on phones, 4 on tablets, 6 on desktop.
+                  className={`mb-10 break-inside-avoid pt-5 ${i >= 4 ? "hidden lg:block" : i >= 3 ? "hidden md:block" : ""}`}
+                >
+                  <Link href={`/tributes?read=${t.id}`} className="block transition-transform duration-500 hover:-translate-y-1">
+                    <TributeLetter tribute={t} excerpt={300} />
                   </Link>
                 </Reveal>
               ))}
-            </div>
+            </ul>
+            <Reveal className="mt-6 flex flex-col items-center gap-4 text-center">
+              <Link href="/tributes" className="btn btn-primary">
+                {homeTributes.total > 1 ? `View all ${homeTributes.total} tributes` : "View all tributes"}
+                <ArrowRight aria-hidden className="size-4" />
+              </Link>
+              <Link href="/write-a-tribute" className="link-underline text-sm font-medium text-gold-deep">
+                Add your own tribute
+              </Link>
+            </Reveal>
           </div>
         </section>
       )}
