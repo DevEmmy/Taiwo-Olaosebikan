@@ -7,25 +7,35 @@ import { Reveal } from "@/components/site/Reveal";
 import { Timeline } from "@/components/story/Timeline";
 import { getBiography, getProfile, getTimeline } from "@/lib/data";
 import { formatLifeDates } from "@/lib/site";
+import { JsonLd } from "@/components/site/JsonLd";
+import { getRequestSiteUrl } from "@/lib/site-server";
+import { breadcrumbSchema, graph, lifeYears, pageMetadata, personSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getProfile();
-  return {
+  return pageMetadata({
     title: "His Story",
-    description: `The life story of ${p.fullName}, ${formatLifeDates(p.dateOfBirth, p.dateOfPassing)}: his upbringing, family, friendships, values and legacy.`,
-    alternates: { canonical: "/his-story" },
-  };
+    description: `The life of ${p.fullName} (${lifeYears(p)}): his story from childhood to family, friendships, values and legacy, with a timeline of his life.`,
+    path: "/his-story",
+    suffix: `${p.fullName} (${lifeYears(p)})`,
+    type: "profile",
+  });
 }
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
 export default async function HisStoryPage() {
-  const [profile, sections, timeline] = await Promise.all([getProfile(), getBiography(), getTimeline()]);
+  const [siteUrl, profile, sections, timeline] = await Promise.all([getRequestSiteUrl(), getProfile(), getBiography(), getTimeline()]);
 
   return (
     <>
+      <JsonLd data={graph(
+        breadcrumbSchema(siteUrl, [{ name: "His Story", path: "/his-story" }]),
+        { "@type": "AboutPage", url: `${siteUrl}/his-story`, name: `The life of ${profile.fullName}`, mainEntity: { "@id": `${siteUrl}/#person` } },
+        personSchema(profile, siteUrl),
+      )} />
       {/* Reading progress (browsers with scroll timelines only). */}
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 hidden h-0.5 supports-[animation-timeline:scroll()]:block motion-reduce:!hidden">
         <div className="scroll-progress h-full bg-gold" />

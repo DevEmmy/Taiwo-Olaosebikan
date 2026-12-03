@@ -7,20 +7,25 @@ import { ShareButtons } from "@/components/site/ShareButtons";
 import { TributeLetter } from "@/components/tributes/TributeLetter";
 import { TributeWall } from "@/components/tributes/TributeWall";
 import { getApprovedTributes, getFeaturedTributes, getProfile } from "@/lib/data";
+import { JsonLd } from "@/components/site/JsonLd";
+import { getRequestSiteUrl } from "@/lib/site-server";
+import { breadcrumbSchema, graph, lifeYears, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getProfile();
-  return {
+  return pageMetadata({
     title: "Tributes and Memories",
-    description: `Letters, stories and memories shared by the family and friends of ${p.fullName}.`,
-    alternates: { canonical: "/tributes" },
-  };
+    description: `Letters, stories and memories shared by the family, friends and colleagues of ${p.fullName} (${lifeYears(p)}).`,
+    path: "/tributes",
+    suffix: `${p.fullName} (${lifeYears(p)})`,
+  });
 }
 
 export default async function TributesPage() {
-  const [profile, featured, { tributes, hasMore, total }] = await Promise.all([
+  const [siteUrl, profile, featured, { tributes, hasMore, total }] = await Promise.all([
+    getRequestSiteUrl(),
     getProfile(),
     getFeaturedTributes(2),
     getApprovedTributes(1),
@@ -28,6 +33,25 @@ export default async function TributesPage() {
 
   return (
     <>
+      <JsonLd data={graph(
+        breadcrumbSchema(siteUrl, [{ name: "Tributes", path: "/tributes" }]),
+        {
+          "@type": "CollectionPage",
+          url: `${siteUrl}/tributes`,
+          name: `Tributes to ${profile.fullName}`,
+          about: { "@id": `${siteUrl}/#person` },
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: total,
+            itemListElement: tributes.map((t, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              url: `${siteUrl}/tributes/${t.id}`,
+              name: t.title || `A tribute from ${t.contributorName}`,
+            })),
+          },
+        },
+      )} />
       <header className="mx-auto max-w-7xl px-5 pt-16 pb-16 sm:px-8 sm:pt-24">
         <Reveal className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
           <div>
@@ -58,7 +82,7 @@ export default async function TributesPage() {
             <div className="mt-10 grid gap-10 lg:grid-cols-2">
               {featured.map((t, i) => (
                 <Reveal key={t.id} variant="scale" delay={i * 0.12}>
-                  <Link href={`/tributes?read=${t.id}`} scroll={false} className="block h-full">
+                  <Link href={`/tributes/${t.id}`} className="block h-full">
                     <TributeLetter tribute={t} excerpt={520} />
                   </Link>
                 </Reveal>

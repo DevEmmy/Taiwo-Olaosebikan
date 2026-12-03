@@ -32,7 +32,12 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase (Postgres
 
 **Sharing:** WhatsApp (prefilled invitation), native device sharing, copy link. Links are built from the address the visitor is on, so they always point at the deployed site.
 
-**SEO:** per-page titles and descriptions, Open Graph and Twitter cards, a generated social preview image (uses the hero portrait once uploaded), sitemap, robots.txt, canonical URLs, `Person` structured data.
+**SEO:**
+- Titles carry his name and years ("Olaosebikan Taiwo (1962–2026)"), and both name orders are recognised (Olaosebikan Taiwo / Taiwo Olaosebikan).
+- Every approved tribute has its own page (`/tributes/<id>`) with a quote preview image for WhatsApp and social media, and is listed in the sitemap.
+- Structured data (schema.org): `Person` (birth and death dates, portrait), `WebSite`, `ProfilePage`, `AboutPage`, `ImageGallery`, `CollectionPage`, `Article` per tribute, and breadcrumbs.
+- Sitemap with photos and tributes, `robots.txt`, canonical URLs, `www` → main domain redirect, home-screen icon and web manifest.
+- Optional Google/Bing verification through `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION`. After deploying, add the site in Google Search Console and submit `https://<your-domain>/sitemap.xml`.
 
 ### About placeholder content
 

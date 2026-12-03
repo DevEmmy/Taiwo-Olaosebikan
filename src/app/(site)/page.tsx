@@ -15,6 +15,8 @@ import {
 } from "@/lib/data";
 import { formatLongDate } from "@/lib/site";
 import { getRequestSiteUrl } from "@/lib/site-server";
+import { graph, personSchema, websiteSchema } from "@/lib/seo";
+import { JsonLd } from "@/components/site/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -30,25 +32,23 @@ export default async function HomePage() {
     getHomeTributes(6),
   ]);
   const [firstName, ...rest] = profile.fullName.split(" ");
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: profile.fullName,
-    birthDate: profile.dateOfBirth,
-    deathDate: profile.dateOfPassing,
-    url: siteUrl,
-    ...(profile.heroImage
-      ? { image: profile.heroImage.startsWith("http") ? profile.heroImage : `${siteUrl}${profile.heroImage}` }
-      : {}),
-  };
+  const jsonLd = graph(
+    websiteSchema(profile, siteUrl),
+    {
+      "@type": "ProfilePage",
+      "@id": `${siteUrl}/#page`,
+      url: `${siteUrl}/`,
+      name: `${profile.fullName} — ${profile.memorialTitle}`,
+      isPartOf: { "@id": `${siteUrl}/#website` },
+      mainEntity: { "@id": `${siteUrl}/#person` },
+      ...(profile.updatedAt ? { dateModified: profile.updatedAt } : {}),
+    },
+    personSchema(profile, siteUrl),
+  );
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        // Escape "<" so user-editable text can never close the script tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
+      <JsonLd data={jsonLd} />
       {/* A — Hero */}
       <section className="relative overflow-hidden" aria-labelledby="hero-name">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-8 pb-20 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20 lg:pt-16 lg:pb-28">
@@ -284,7 +284,7 @@ export default async function HomePage() {
                   // 3 on phones, 4 on tablets, 6 on desktop.
                   className={`pt-5 ${i >= 4 ? "hidden lg:block" : i >= 3 ? "hidden md:block" : ""}`}
                 >
-                  <Link href={`/tributes?read=${t.id}`} className="block h-full transition-transform duration-500 hover:-translate-y-1">
+                  <Link href={`/tributes/${t.id}`} className="block h-full transition-transform duration-500 hover:-translate-y-1">
                     <TributeLetter tribute={t} excerpt={300} />
                   </Link>
                 </Reveal>

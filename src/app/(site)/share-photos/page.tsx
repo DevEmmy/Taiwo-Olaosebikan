@@ -5,22 +5,27 @@ import { Reveal } from "@/components/site/Reveal";
 import { getProfile } from "@/lib/data";
 import { formatLifeDates } from "@/lib/site";
 import { getSupabaseSecretKey } from "@/lib/supabase/env";
+import { JsonLd } from "@/components/site/JsonLd";
+import { getRequestSiteUrl } from "@/lib/site-server";
+import { breadcrumbSchema, graph, lifeYears, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getProfile();
-  return {
+  return pageMetadata({
     title: "Share Photographs",
-    description: `Share your photographs of ${p.fullName} for the family gallery.`,
-    alternates: { canonical: "/share-photos" },
-  };
+    description: `Share your photographs of ${p.fullName} (${lifeYears(p)}) for his family's memorial album.`,
+    path: "/share-photos",
+    suffix: `${p.fullName} (${lifeYears(p)})`,
+  });
 }
 
 export default async function SharePhotosPage() {
-  const profile = await getProfile();
+  const [siteUrl, profile] = await Promise.all([getRequestSiteUrl(), getProfile()]);
   return (
     <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-14 pb-28 sm:px-8 sm:pt-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+      <JsonLd data={graph(breadcrumbSchema(siteUrl, [{ name: "Share Photographs", path: "/share-photos" }]))} />
       <Reveal className="lg:sticky lg:top-28 lg:self-start">
         <p className="eyebrow">Share Photographs</p>
         <h1 className="mt-5 text-5xl leading-[1.04] font-light sm:text-6xl">Every picture holds a memory.</h1>

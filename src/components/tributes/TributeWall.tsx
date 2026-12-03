@@ -83,19 +83,26 @@ export function TributeWall({
                   <time dateTime={t.createdAt}>{formatSubmitted(t.createdAt)}</time>
                 </p>
                 <h3 id={`t-${t.id}`} className="mt-3 text-2xl leading-snug">
-                  {t.title || `A tribute from ${t.contributorName.split(" ")[0]}`}
+                  <a href={`/tributes/${t.id}`} className="hover:text-earth">
+                    {t.title || `A tribute from ${t.contributorName.split(" ")[0]}`}
+                  </a>
                 </h3>
                 <p className="mt-4 flex-1 whitespace-pre-line leading-relaxed text-earth">{preview}</p>
                 <div className="mt-6 flex items-end justify-between gap-4">
                   <Signature tribute={t} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openTribute(t.id)}
+                {/* A real link (crawlable, shareable); opens in the reader without leaving the page. */}
+                <a
+                  href={`/tributes/${t.id}`}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    openTribute(t.id);
+                  }}
                   className="link-underline mt-6 self-start text-sm font-medium text-charcoal"
                 >
                   Read full tribute<span className="sr-only"> from {t.contributorName}</span>
-                </button>
+                </a>
               </article>
             </li>
           );
@@ -194,8 +201,11 @@ function TributeReader({ tribute, onClose }: { tribute: PublicTribute | null; on
                 />
               )}
               <div className="letter mt-8 whitespace-pre-line">{tribute.message}</div>
-              <div className="mt-10 border-t border-sand pt-6">
+              <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-t border-sand pt-6">
                 <Signature tribute={tribute} />
+                <a href={`/tributes/${tribute.id}`} className="link-underline text-sm font-medium text-gold-deep">
+                  Open & share this tribute
+                </a>
               </div>
             </motion.div>
           </div>

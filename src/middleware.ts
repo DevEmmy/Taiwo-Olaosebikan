@@ -8,6 +8,17 @@ import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
  * server, so this is a convenience layer, not the security boundary.
  */
 export async function middleware(request: NextRequest) {
+  // One address for search engines: send www.example.com to example.com.
+  const host = request.headers.get("host") ?? "";
+  if (host.startsWith("www.")) {
+    const url = request.nextUrl.clone();
+    url.host = host.slice(4);
+    url.port = "";
+    url.protocol = "https:";
+    return NextResponse.redirect(url, 301);
+  }
+  if (!request.nextUrl.pathname.startsWith("/admin")) return NextResponse.next();
+
   const url = getSupabaseUrl();
   const key = getSupabaseAnonKey();
   const isLogin = request.nextUrl.pathname.startsWith("/admin/login");
@@ -43,5 +54,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  // Every page (for the www redirect), but never static files or images.
+  matcher: ["/((?!_next/static|_next/image|photos/|favicon|icon|apple-icon|.*\\.(?:png|jpg|jpeg|webp|svg|ico|txt|xml|webmanifest)$).*)"],
 };
