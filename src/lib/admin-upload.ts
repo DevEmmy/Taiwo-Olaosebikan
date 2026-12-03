@@ -20,7 +20,7 @@ export type UploadedImage = {
  */
 export async function uploadAdminImage(
   file: File,
-  folder: "gallery" | "portraits" | "story" | "timeline",
+  folder: "gallery" | "portraits" | "story" | "timeline" | "tributes",
   onProgress?: (fraction: number) => void,
 ): Promise<UploadedImage> {
   const supabase = getBrowserClient();

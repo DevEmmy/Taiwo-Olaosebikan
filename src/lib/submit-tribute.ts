@@ -10,7 +10,8 @@ import {
   zodFieldErrors,
   type SubmitResult,
 } from "@/lib/submission-guards";
-import { createServiceClient } from "@/lib/supabase/clients";
+import { hashIp } from "@/lib/submission-guards";
+import { createPublicClient, createServiceClient } from "@/lib/supabase/clients";
 import { looksLikeSpam, tributeSchema } from "@/lib/validation";
 
 export { clientIp, type SubmitResult } from "@/lib/submission-guards";
@@ -50,7 +51,7 @@ export async function submitTribute(form: FormData, ip: string): Promise<SubmitR
   }
 
   const db = createServiceClient();
-  if (!db) return NOT_CONFIGURED;
+  if (!db) return submitWithoutSecretKey(parsed.data, ip);
 
   const limited = await checkRateLimit(db, ip);
   if (limited) return limited;
@@ -93,4 +94,46 @@ export async function submitTribute(form: FormData, ip: string): Promise<SubmitR
     };
   }
   return { ok: true };
+}
+
+/**
+ * Fallback for when the Supabase secret key isn't configured: written tributes
+ * go through the `submit_tribute` database function with the public key. It
+ * can only create a pending tribute, without a photograph, and is rate limited
+ * in the database. Photographs need the secret key (or are added by the family
+ * from the dashboard).
+ */
+async function submitWithoutSecretKey(
+  d: ReturnType<typeof tributeSchema.parse>,
+  ip: string,
+): Promise<SubmitResult> {
+  const db = createPublicClient();
+  if (!db) return NOT_CONFIGURED;
+  const { error } = await db.rpc("submit_tribute", {
+    p_contributor_name: d.contributorName,
+    p_relationship: d.relationship,
+    p_email: d.email,
+    p_title: d.title,
+    p_message: d.message,
+    p_location: d.location,
+    p_ip_hash: hashIp(ip),
+  });
+  if (!error) return { ok: true };
+  const msg = error.message ?? "";
+  if (msg.includes("rate_limited")) {
+    return {
+      ok: false,
+      status: 429,
+      message: "We've received several submissions from you recently. Please try again in a little while.",
+    };
+  }
+  if (msg.includes("busy")) {
+    return {
+      ok: false,
+      status: 503,
+      message: "We're receiving a lot of tributes right now. Please try again in a few minutes.",
+    };
+  }
+  console.error("[tribute:fallback]", error);
+  return NOT_CONFIGURED;
 }

@@ -14,7 +14,7 @@ type ServerResponse = { ok: boolean; message?: string; fieldErrors?: Record<stri
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 
-export function TributeForm({ name }: { name: string }) {
+export function TributeForm({ name, allowPhoto = true }: { name: string; allowPhoto?: boolean }) {
   const firstName = name.split(" ")[0];
   const [startedAt] = useState(() => Date.now());
   const [photo, setPhoto] = useState<File | null>(null);
@@ -277,6 +277,7 @@ export function TributeForm({ name }: { name: string }) {
         {fieldError("message")}
       </div>
 
+      {allowPhoto && (
       <div>
         <p className="label" id={`${ids}-photo-label`}>
           A photograph <span className="font-normal text-mist">(optional)</span>
@@ -326,6 +327,7 @@ export function TributeForm({ name }: { name: string }) {
           </p>
         )}
       </div>
+      )}
 
       <div className="rounded-md bg-sand/50 p-5 text-sm leading-relaxed text-earth">
         <p className="flex items-center gap-2 font-medium text-charcoal">
@@ -334,7 +336,7 @@ export function TributeForm({ name }: { name: string }) {
         </p>
         <p className="mt-2">
           Every tribute is read by the family before it is published. Your name, relationship, location, title,
-          message and photograph may appear on this memorial once approved. Your email address is never shown
+          message{allowPhoto ? " and photograph" : ""} may appear on this memorial once approved. Your email address is never shown
           publicly and is used only if the family needs to contact you about your tribute.
         </p>
       </div>

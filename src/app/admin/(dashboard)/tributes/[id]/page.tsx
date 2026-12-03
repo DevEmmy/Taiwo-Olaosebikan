@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { TributeEditor } from "@/components/admin/TributeEditor";
 import { StatusBadge, TributeActions } from "@/components/admin/TributeActions";
 import { requireAdminPage } from "@/lib/auth";
-import { TRIBUTE_BUCKET } from "@/lib/constants";
+import { TRIBUTE_BUCKET, isPublicImageRef } from "@/lib/constants";
 import { toAdminTribute } from "@/lib/mappers";
 
 export default async function AdminTributePage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +15,9 @@ export default async function AdminTributePage({ params }: { params: Promise<{ i
   if (!data) notFound();
 
   let imageUrl: string | null = null;
-  if (data.image_path) {
+  if (data.image_path && isPublicImageRef(data.image_path)) {
+    imageUrl = data.image_path;
+  } else if (data.image_path) {
     const { data: signed } = await db.storage.from(TRIBUTE_BUCKET).createSignedUrl(data.image_path, 3600);
     imageUrl = signed?.signedUrl ?? null;
   }

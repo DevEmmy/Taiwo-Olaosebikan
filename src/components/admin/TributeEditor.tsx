@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { removeTributePhoto, updateTribute } from "@/app/admin/actions";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { removeTributePhoto, setTributePhoto, updateTribute } from "@/app/admin/actions";
+import { uploadAdminImage } from "@/lib/admin-upload";
 import { RELATIONSHIPS, TRIBUTE_LIMITS as L } from "@/lib/constants";
 import type { AdminTribute } from "@/lib/types";
-import { AdminField, ConfirmButton, Spinner, useAction, useUnsavedWarning } from "./ui";
+import { useRef } from "react";
+import { AdminField, ConfirmButton, Spinner, useAction, useToast, useUnsavedWarning } from "./ui";
 
 export function TributeEditor({ tribute }: { tribute: AdminTribute }) {
   const router = useRouter();
@@ -74,27 +76,81 @@ export function TributeEditor({ tribute }: { tribute: AdminTribute }) {
           {dirty && <span className="text-sm text-mist">Unsaved changes</span>}
         </div>
       </div>
-      <aside>
-        <p className="label">Photograph</p>
-        {tribute.imageUrl ? (
-          <div className="space-y-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={tribute.imageUrl} alt={`Attached by ${tribute.contributorName}`} className="w-full rounded-lg border border-sand-deep bg-sand object-contain" />
-            <ConfirmButton
-              className="btn btn-outline min-h-10 w-full py-1.5 text-sm"
-              title="Remove this photograph?"
-              description="The photograph will be deleted. The written tribute stays."
-              confirmLabel="Remove photograph"
-              destructive
-              onConfirm={() => run(() => removeTributePhoto(tribute.id), () => router.refresh())}
-            >
-              <Trash2 aria-hidden className="size-4" /> Remove photograph
-            </ConfirmButton>
-          </div>
-        ) : (
-          <p className="rounded-lg border border-dashed border-sand-deep p-6 text-center text-sm text-mist">No photograph attached.</p>
-        )}
-      </aside>
+      <TributePhoto tribute={tribute} />
     </form>
+  );
+}
+
+/** Attach, replace or remove the photograph shown with a tribute. */
+function TributePhoto({ tribute }: { tribute: AdminTribute }) {
+  const router = useRouter();
+  const toast = useToast();
+  const { run, pending } = useAction();
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+
+  async function pick(file?: File) {
+    if (!file) return;
+    setProgress(0);
+    try {
+      const up = await uploadAdminImage(file, "tributes", setProgress);
+      run(() => setTributePhoto(tribute.id, up.url), () => router.refresh());
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setProgress(null);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  const busy = pending || progress !== null;
+  return (
+    <aside>
+      <p className="label">Photograph</p>
+      <div className="relative overflow-hidden rounded-lg border border-sand-deep bg-sand">
+        {tribute.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={tribute.imageUrl} alt={`Shown with the tribute from ${tribute.contributorName}`} className="w-full object-contain" />
+        ) : (
+          <p className="p-6 text-center text-sm text-mist">No photograph attached.</p>
+        )}
+        {progress !== null && (
+          <div className="absolute inset-0 grid place-items-center bg-charcoal/50 text-sm text-ivory">
+            <span className="flex items-center gap-2">
+              <Loader2 aria-hidden className="size-4 animate-spin" /> Uploading {Math.round(progress * 100)}%
+            </span>
+          </div>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-mist">Shown with the tribute once it is approved.</p>
+      <div className="mt-3 flex flex-col gap-2">
+        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="btn btn-outline min-h-10 w-full py-1.5 text-sm">
+          {busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <ImagePlus aria-hidden className="size-4" />}
+          {tribute.imageUrl ? "Replace photograph" : "Attach photograph"}
+        </button>
+        {tribute.imageUrl && (
+          <ConfirmButton
+            disabled={busy}
+            className="btn min-h-10 w-full py-1.5 text-sm text-[#8a3f2f] hover:bg-[#f6e9e3]"
+            title="Remove this photograph?"
+            description="The photograph will be deleted. The written tribute stays."
+            confirmLabel="Remove photograph"
+            destructive
+            onConfirm={() => run(() => removeTributePhoto(tribute.id), () => router.refresh())}
+          >
+            <Trash2 aria-hidden className="size-4" /> Remove photograph
+          </ConfirmButton>
+        )}
+        <input
+          ref={input}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => pick(e.target.files?.[0])}
+        />
+      </div>
+    </aside>
   );
 }

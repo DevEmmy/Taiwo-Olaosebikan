@@ -31,11 +31,23 @@ export async function GET() {
 
   let submissions: Check = "missing";
   let submissionsDetail: string | undefined;
+  let mode: "full" | "written tributes only" | "off" = "off";
   const service = createServiceClient();
   if (service) {
     const { error } = await service.from("photo_submissions").select("id", { count: "exact", head: true });
     submissions = error ? "error" : "ok";
     if (error) submissionsDetail = hint(error.message);
+    else mode = "full";
+  } else if (pub) {
+    const { error } = await pub.rpc("tribute_fallback_ready");
+    if (error) {
+      submissionsDetail =
+        "Add the secret key (SUPABASE_SERVICE_ROLE_KEY), or run supabase/migrations/20261203000000_public_tribute_fallback.sql to accept written tributes without it.";
+    } else {
+      submissions = "ok";
+      mode = "written tributes only";
+      submissionsDetail = "Written tributes work. Add the secret key to also accept photographs from visitors.";
+    }
   }
 
   // Names only (never values) of runtime settings that look Supabase-related,
@@ -54,12 +66,14 @@ export async function GET() {
     {
       ready,
       summary: ready
-        ? "Everything is connected. Tributes and photographs can be received."
+        ? mode === "full"
+          ? "Everything is connected. Tributes and photographs can be received."
+          : "Written tributes can be received. Add the secret key to accept photographs from visitors."
         : "Something is missing — see the details below.",
       settings,
       runtimeSettingNames: runtimeNames,
       database: { status: database, detail: databaseDetail },
-      submissions: { status: submissions, detail: submissionsDetail },
+      submissions: { status: submissions, mode, detail: submissionsDetail },
     },
     { headers: { "Cache-Control": "no-store" } },
   );

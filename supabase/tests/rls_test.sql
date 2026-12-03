@@ -102,3 +102,36 @@ do $$ begin
   if (select hero_image from public.memorial_profile) is distinct from '/photos/portrait-cream-agbada.jpg' then raise exception 'hero not set'; end if;
 end $$;
 select 'PHOTO TESTS PASSED' as result;
+
+-- ---------------------------------------------------------------------------
+-- Public tribute fallback (migration 3)
+-- ---------------------------------------------------------------------------
+delete from public.submission_attempts;
+set role anon;
+select public.submit_tribute('Fallback Person', 'friend', 'f@example.com', 'Title', 'A tribute sent through the public fallback.', 'Ibadan', repeat('a', 64));
+do $$ begin
+  -- anon still cannot see the pending tribute it just created
+  if exists (select 1 from public.tributes where contributor_name = 'Fallback Person') then raise exception 'anon can see pending fallback tribute'; end if;
+  if not public.tribute_fallback_ready() then raise exception 'ready check'; end if;
+end $$;
+-- invalid relationship is rejected by table constraints
+do $$ begin
+  perform public.submit_tribute('Bad Person', 'enemy', null, null, 'A message that is long enough to pass.', null, repeat('b', 64));
+  raise exception 'invalid relationship accepted';
+exception when check_violation then null; end $$;
+-- per-visitor rate limit
+select public.submit_tribute('Fallback Person', 'friend', null, null, 'Second tribute through the fallback path.', null, repeat('c', 64)) from generate_series(1, 5);
+do $$ begin
+  perform public.submit_tribute('Fallback Person', 'friend', null, null, 'Sixth tribute should be rate limited.', null, repeat('c', 64));
+  raise exception 'rate limit not applied';
+exception when raise_exception then
+  if sqlerrm <> 'rate_limited' then raise; end if;
+end $$;
+reset role;
+do $$ begin
+  if (select count(*) from public.tributes where contributor_name = 'Fallback Person') <> 6 then raise exception 'fallback inserts wrong'; end if;
+  if exists (select 1 from public.tributes where contributor_name = 'Fallback Person' and (status <> 'pending' or is_featured or image_path is not null)) then
+    raise exception 'fallback tribute not pending/plain';
+  end if;
+end $$;
+select 'FALLBACK TESTS PASSED' as result;

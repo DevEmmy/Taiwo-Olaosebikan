@@ -59,6 +59,14 @@ export const TRIBUTE_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
 export const GALLERY_IMAGE_MAX_BYTES = 15 * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
+/**
+ * Tribute photos are either a path in the private bucket (visitor uploads,
+ * shown via signed URLs) or a public URL (photos the family attached).
+ */
+export function isPublicImageRef(ref: string): boolean {
+  return ref.startsWith("http") || ref.startsWith("/");
+}
+
 export const RATE_LIMIT = { maxSubmissions: 5, windowMinutes: 60 } as const;
 export const MIN_FILL_SECONDS = 4;
 

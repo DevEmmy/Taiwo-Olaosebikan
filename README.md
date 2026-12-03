@@ -22,7 +22,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase (Postgres
 **Family dashboard** (`/admin`, administrators only)
 
 - Overview: tribute counts by status, photographs, a checklist of content still marked as placeholder
-- Tributes: search, filter, read, edit, approve, reject, return to pending, feature/unfeature, delete
+- Tributes: search, filter, read, edit, attach/replace/remove a photograph, approve, reject, return to pending, feature/unfeature, delete
 - Gallery: bulk upload with progress, titles/captions, categories, dates, descriptions, reorder, feature, delete, set hero portrait
 - Shared photos: review photographs sent in by visitors — edit the title, pick a category, approve into the gallery (with or without a "Shared by" credit), decline or delete
 - Memorial content: name, dates, every homepage message, hero and welcome photographs
@@ -54,7 +54,8 @@ Use **either** option.
 
 1. `supabase/migrations/20261202000000_initial_schema.sql`
 2. `supabase/migrations/20261202010000_photo_submissions_and_family_photos.sql`
-3. `supabase/seed.sql`
+3. `supabase/migrations/20261203000000_public_tribute_fallback.sql`
+4. `supabase/seed.sql`
 
 > Already ran the first two files before photo sharing was added? Just run file 2 — it also adds the first family photographs and sets the homepage portraits if none are chosen.
 
@@ -142,6 +143,10 @@ Before your first deploy, check:
 - `wrangler.jsonc` sets `keep_vars: true`, so variables you set in the dashboard survive deploys.
 
 ---
+
+### Running without the secret key
+
+If `SUPABASE_SERVICE_ROLE_KEY` isn't set, the site still accepts **written tributes** through the `submit_tribute` database function (migration 3), which can only create pending tributes and is rate limited in the database. Visitor photo uploads are hidden until the key is added. The family can still attach a photograph to any tribute from the dashboard. Check the current state at `/api/health`.
 
 ## How security works
 

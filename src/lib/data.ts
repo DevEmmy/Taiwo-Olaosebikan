@@ -8,7 +8,7 @@ import {
   defaultProfile,
   defaultTimeline,
 } from "@/content/defaults";
-import { TRIBUTE_BUCKET, TRIBUTES_PAGE_SIZE } from "@/lib/constants";
+import { TRIBUTE_BUCKET, TRIBUTES_PAGE_SIZE, isPublicImageRef } from "@/lib/constants";
 import {
   PUBLIC_TRIBUTE_COLUMNS,
   toBiography,
@@ -90,8 +90,12 @@ export async function getGalleryPreview(limit = 5): Promise<GalleryImage[]> {
 async function signTributeImages(
   rows: { image_path: string | null }[],
 ): Promise<Map<string, string>> {
-  const paths = rows.map((r) => r.image_path).filter((p): p is string => Boolean(p));
   const urls = new Map<string, string>();
+  // Photos attached by the family are already public.
+  rows.forEach((r) => r.image_path && isPublicImageRef(r.image_path) && urls.set(r.image_path, r.image_path));
+  const paths = rows
+    .map((r) => r.image_path)
+    .filter((p): p is string => Boolean(p) && !isPublicImageRef(p!));
   if (!paths.length) return urls;
   const service = createServiceClient();
   if (!service) return urls;

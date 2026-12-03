@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdminAction, UnauthorizedError } from "@/lib/auth";
-import { GALLERY_BUCKET, TRIBUTE_BUCKET, TRIBUTE_STATUSES } from "@/lib/constants";
+import { GALLERY_BUCKET, TRIBUTE_BUCKET, TRIBUTE_STATUSES, isPublicImageRef } from "@/lib/constants";
 import {
   adminTributeEditSchema,
   biographySectionSchema,
@@ -120,17 +120,45 @@ export async function updateTribute(input: unknown) {
   });
 }
 
+/** Deletes a tribute's photo file, wherever it is stored. */
+async function removeTributeImageFile(db: Awaited<ReturnType<typeof requireAdminAction>>["db"], ref: string | null) {
+  if (!ref) return;
+  if (isPublicImageRef(ref)) {
+    const path = galleryPathFromUrl(ref);
+    if (path?.startsWith("tributes/")) await db.storage.from(GALLERY_BUCKET).remove([path]);
+  } else {
+    await db.storage.from(TRIBUTE_BUCKET).remove([ref]);
+  }
+}
+
 export async function removeTributePhoto(id: string) {
   return run(async () => {
     const { db } = await requireAdminAction();
     uuid.parse(id);
     const { data } = await db.from("tributes").select("image_path").eq("id", id).maybeSingle();
-    if (data?.image_path) await db.storage.from(TRIBUTE_BUCKET).remove([data.image_path]);
     const { error } = await db.from("tributes").update({ image_path: null }).eq("id", id);
     const err = dbError(error);
     if (err) return err;
+    await removeTributeImageFile(db, data?.image_path ?? null);
     refreshPublicSite();
     return { ok: true, message: "Photograph removed from this tribute." };
+  });
+}
+
+/** Attaches (or replaces) a photograph the family uploaded from the dashboard. */
+export async function setTributePhoto(id: string, url: string) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const value = z.url().max(2048).parse(url);
+    if (galleryPathFromUrl(value) === null) return { ok: false, message: "Please upload the photograph from the dashboard." };
+    const { data } = await db.from("tributes").select("image_path").eq("id", id).maybeSingle();
+    const { error } = await db.from("tributes").update({ image_path: value }).eq("id", id);
+    const err = dbError(error);
+    if (err) return err;
+    if (data?.image_path && data.image_path !== value) await removeTributeImageFile(db, data.image_path);
+    refreshPublicSite();
+    return { ok: true, message: data?.image_path ? "Photograph replaced." : "Photograph attached to this tribute." };
   });
 }
 
@@ -142,7 +170,7 @@ export async function deleteTribute(id: string) {
     const { error } = await db.from("tributes").delete().eq("id", id);
     const err = dbError(error, "The tribute could not be deleted.");
     if (err) return err;
-    if (data?.image_path) await db.storage.from(TRIBUTE_BUCKET).remove([data.image_path]);
+    await removeTributeImageFile(db, data?.image_path ?? null);
     refreshPublicSite();
     return { ok: true, message: "Tribute deleted permanently." };
   });

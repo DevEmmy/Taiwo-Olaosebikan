@@ -3,6 +3,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { TributeForm } from "@/components/tributes/TributeForm";
 import { getProfile } from "@/lib/data";
 import { formatLifeDates } from "@/lib/site";
+import { getSupabaseSecretKey } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,8 @@ export default async function WriteTributePage() {
         </ul>
       </Reveal>
       <div>
-        <TributeForm name={profile.fullName} />
+        {/* Visitor photo uploads need the server's secret key. */}
+        <TributeForm name={profile.fullName} allowPhoto={Boolean(getSupabaseSecretKey())} />
       </div>
     </div>
   );

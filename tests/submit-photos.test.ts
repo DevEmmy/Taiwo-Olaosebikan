@@ -36,7 +36,7 @@ function fakeClient() {
     },
   };
 }
-vi.mock("@/lib/supabase/clients", () => ({ createServiceClient: () => fakeClient() }));
+vi.mock("@/lib/supabase/clients", () => ({ createServiceClient: () => fakeClient(), createPublicClient: () => null }));
 
 const { submitPhotos } = await import("@/lib/submit-photos");
 

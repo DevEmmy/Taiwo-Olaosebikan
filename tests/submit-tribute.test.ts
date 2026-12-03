@@ -27,7 +27,17 @@ function fakeClient() {
     },
   };
 }
-vi.mock("@/lib/supabase/clients", () => ({ createServiceClient: () => fakeClient() }));
+const mode = { service: true, rpcError: null as null | { message: string } };
+const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
+vi.mock("@/lib/supabase/clients", () => ({
+  createServiceClient: () => (mode.service ? fakeClient() : null),
+  createPublicClient: () => ({
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      rpcCalls.push({ fn, args });
+      return Promise.resolve({ error: mode.rpcError });
+    },
+  }),
+}));
 
 const { submitTribute } = await import("@/lib/submit-tribute");
 
@@ -49,6 +59,9 @@ function form(overrides: Record<string, string | File> = {}) {
 }
 
 beforeEach(() => {
+  mode.service = true;
+  mode.rpcError = null;
+  rpcCalls.length = 0;
   state.inserts = [];
   state.uploads = [];
   state.recentAttempts = 0;
@@ -95,5 +108,36 @@ describe("submitTribute", () => {
     const r = await submitTribute(form({ photo: jpeg }), "1.2.3.4");
     expect(r.ok).toBe(true);
     expect(state.uploads[0]).toMatch(/^submissions\/\d{4}-\d{2}\/[0-9a-f-]{36}\.jpg$/);
+  });
+});
+
+describe("submitTribute without the secret key", () => {
+  it("sends written tributes through the database function", async () => {
+    mode.service = false;
+    const r = await submitTribute(form(), "9.9.9.9");
+    expect(r.ok).toBe(true);
+    expect(rpcCalls).toHaveLength(1);
+    expect(rpcCalls[0].fn).toBe("submit_tribute");
+    expect(rpcCalls[0].args).toMatchObject({ p_contributor_name: "Tunde Bello", p_relationship: "colleague" });
+    expect(String(rpcCalls[0].args.p_ip_hash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(state.inserts).toHaveLength(0);
+  });
+  it("never uploads a photograph in this mode", async () => {
+    mode.service = false;
+    const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1])], "me.jpg", { type: "image/jpeg" });
+    const r = await submitTribute(form({ photo: jpeg }), "9.9.9.9");
+    expect(r.ok).toBe(true);
+    expect(state.uploads).toHaveLength(0);
+  });
+  it("reports the database rate limit", async () => {
+    mode.service = false;
+    mode.rpcError = { message: "rate_limited" };
+    expect(await submitTribute(form(), "9.9.9.9")).toMatchObject({ ok: false, status: 429 });
+  });
+  it("still validates before calling the database", async () => {
+    mode.service = false;
+    const r = await submitTribute(form({ message: "hi" }), "9.9.9.9");
+    expect(r.ok).toBe(false);
+    expect(rpcCalls).toHaveLength(0);
   });
 });

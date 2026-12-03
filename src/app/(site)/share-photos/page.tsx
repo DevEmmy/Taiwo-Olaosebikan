@@ -4,6 +4,7 @@ import { PhotoShareForm } from "@/components/gallery/PhotoShareForm";
 import { Reveal } from "@/components/site/Reveal";
 import { getProfile } from "@/lib/data";
 import { formatLifeDates } from "@/lib/site";
+import { getSupabaseSecretKey } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,19 @@ export default async function SharePhotosPage() {
         </p>
       </Reveal>
       <div>
-        <PhotoShareForm name={profile.fullName} />
+        {getSupabaseSecretKey() ? (
+          <PhotoShareForm name={profile.fullName} />
+        ) : (
+          <div className="paper border border-sand-deep px-6 py-14 text-center sm:px-12">
+            <span aria-hidden className="ornament mx-auto max-w-[8rem] text-[0.55rem]">◆</span>
+            <h2 className="mt-8 text-3xl sm:text-4xl">Photo sharing opens soon.</h2>
+            <p className="prose-memorial mx-auto mt-5 max-w-md">
+              We&apos;re still preparing this part of the memorial. In the meantime, you can send your photographs
+              to the family directly, or share a memory in words.
+            </p>
+            <Link href="/write-a-tribute" className="btn btn-primary mt-8">Write a tribute</Link>
+          </div>
+        )}
       </div>
     </div>
   );

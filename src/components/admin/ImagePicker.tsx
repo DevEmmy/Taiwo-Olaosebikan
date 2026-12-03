@@ -16,7 +16,7 @@ export function ImagePicker({
 }: {
   value: string | null;
   onChange: (url: string | null) => void;
-  folder: "portraits" | "story" | "timeline" | "gallery";
+  folder: "portraits" | "story" | "timeline" | "gallery" | "tributes";
   label: string;
   aspect?: string;
   disabled?: boolean;

@@ -23,7 +23,7 @@ export function clientIp(headers: Headers): string {
   );
 }
 
-function hashIp(ip: string): string {
+export function hashIp(ip: string): string {
   const salt = process.env.RATE_LIMIT_SALT || getSupabaseSecretKey() || "memorial";
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex");
 }
