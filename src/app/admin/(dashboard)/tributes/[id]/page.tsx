@@ -36,11 +36,11 @@ export default async function AdminTributePage({ params }: { params: Promise<{ i
             {t.email ? ` · ${t.email} (private)` : " · no email given"}
           </p>
         </div>
-        <StatusBadge status={t.status} featured={t.isFeatured} />
+        <StatusBadge status={t.status} featured={t.isFeatured} pinned={t.isPinned} />
       </div>
       <div className="mb-8 rounded-xl border border-sand-deep bg-paper p-5">
         <p className="mb-3 text-sm font-medium text-earth">Moderation</p>
-        <TributeActions id={t.id} status={t.status} featured={t.isFeatured} name={t.contributorName} afterDelete="/admin/tributes" />
+        <TributeActions id={t.id} status={t.status} featured={t.isFeatured} pinned={t.isPinned} name={t.contributorName} afterDelete="/admin/tributes" />
       </div>
       <TributeEditor tribute={t} />
     </>

@@ -86,5 +86,7 @@ export type AdminTribute = PublicTribute & {
   email: string | null;
   imagePath: string | null;
   status: TributeStatus;
+  /** Shown first on the homepage (only one at a time). */
+  isPinned: boolean;
   updatedAt: string;
 };

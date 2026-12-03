@@ -55,7 +55,8 @@ Use **either** option.
 1. `supabase/migrations/20261202000000_initial_schema.sql`
 2. `supabase/migrations/20261202010000_photo_submissions_and_family_photos.sql`
 3. `supabase/migrations/20261203000000_public_tribute_fallback.sql`
-4. `supabase/seed.sql`
+4. `supabase/migrations/20261203010000_pin_tribute.sql`
+5. `supabase/seed.sql`
 
 > Already ran the first two files before photo sharing was added? Just run file 2 — it also adds the first family photographs and sets the homepage portraits if none are chosen.
 
@@ -180,7 +181,7 @@ Everything is editable from the dashboard. There is no need to touch code:
 | Values, teachings, sayings | `/admin/legacy` |
 | Photographs | `/admin/gallery`. The star features a photo on the homepage collage; the portrait button makes it the hero image |
 | Photographs shared by visitors | `/admin/photos`. Approve to add to the gallery |
-| Tributes | `/admin/tributes`. Approve to publish, star to feature on the homepage |
+| Tributes | `/admin/tributes`. Approve to publish, star to feature, pin one to show first on the homepage. Homepage order: pinned, then family (spouse, children, relatives), then everyone else; featured first within each group, newest first |
 
 Changes appear on the public site immediately.
 

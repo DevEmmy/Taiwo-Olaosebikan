@@ -99,6 +99,34 @@ export async function setTributeFeatured(id: string, featured: boolean) {
   });
 }
 
+/** Pins one approved tribute to the top of the homepage (unpinning any other). */
+export async function setTributePinned(id: string, pinned: boolean) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    if (pinned) {
+      const { data } = await db.from("tributes").select("status").eq("id", id).maybeSingle();
+      if (data?.status !== "approved") return { ok: false, message: "Only approved tributes can be pinned." };
+      const { error: clearError } = await db.from("tributes").update({ is_pinned: false }).eq("is_pinned", true);
+      if (clearError) return pinError(clearError);
+    }
+    const { error } = await db.from("tributes").update({ is_pinned: pinned }).eq("id", id);
+    if (error) return pinError(error);
+    refreshPublicSite();
+    return { ok: true, message: pinned ? "Pinned to the top of the homepage." : "Unpinned." };
+  });
+}
+
+function pinError(error: { message: string }): ActionResult {
+  if (/is_pinned/.test(error.message)) {
+    return {
+      ok: false,
+      message: "Pinning needs a quick database update: run supabase/migrations/20261203010000_pin_tribute.sql in the Supabase SQL Editor.",
+    };
+  }
+  return dbError(error)!;
+}
+
 export async function updateTribute(input: unknown) {
   return run(async () => {
     const { db } = await requireAdminAction();

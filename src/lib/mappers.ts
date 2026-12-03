@@ -101,5 +101,6 @@ export const toAdminTribute = (r: Row, imageUrl: string | null = null): AdminTri
   email: r.email_private ?? null,
   imagePath: r.image_path ?? null,
   status: r.status as TributeStatus,
+  isPinned: r.is_pinned ?? false,
   updatedAt: r.updated_at,
 });

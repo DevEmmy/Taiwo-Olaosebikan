@@ -135,3 +135,23 @@ do $$ begin
   end if;
 end $$;
 select 'FALLBACK TESTS PASSED' as result;
+
+-- ---------------------------------------------------------------------------
+-- Pinned tribute (migration 4)
+-- ---------------------------------------------------------------------------
+update public.tributes set status = 'approved' where contributor_name = 'Approved Person';
+update public.tributes set is_pinned = true where contributor_name = 'Approved Person';
+do $$ begin
+  update public.tributes set is_pinned = true where contributor_name = 'Pending Person';
+  raise exception 'two tributes pinned';
+exception when unique_violation then null; end $$;
+set role anon;
+do $$ begin
+  if (select count(*) from public.tributes where is_pinned) <> 1 then raise exception 'anon cannot see pinned'; end if;
+end $$;
+reset role;
+update public.tributes set status = 'rejected' where contributor_name = 'Approved Person';
+do $$ begin
+  if exists (select 1 from public.tributes where is_pinned) then raise exception 'unapproving did not unpin'; end if;
+end $$;
+select 'PIN TESTS PASSED' as result;

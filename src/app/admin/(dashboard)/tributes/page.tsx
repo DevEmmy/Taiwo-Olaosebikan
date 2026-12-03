@@ -108,7 +108,7 @@ export default async function AdminTributesPage({ searchParams }: { searchParams
                     {t.imagePath && <> · has photograph</>}
                   </p>
                 </div>
-                <StatusBadge status={t.status} featured={t.isFeatured} />
+                <StatusBadge status={t.status} featured={t.isFeatured} pinned={t.isPinned} />
               </div>
               <Link href={`/admin/tributes/${t.id}`} className="group mt-3 block">
                 {t.title && <p className="font-serif text-xl text-charcoal group-hover:underline">{t.title}</p>}
@@ -116,7 +116,7 @@ export default async function AdminTributesPage({ searchParams }: { searchParams
                 <span className="mt-2 inline-block text-sm text-gold-deep group-hover:underline">Read & edit full tribute</span>
               </Link>
               <div className="mt-4 border-t border-sand pt-4">
-                <TributeActions id={t.id} status={t.status} featured={t.isFeatured} name={t.contributorName} compact />
+                <TributeActions id={t.id} status={t.status} featured={t.isFeatured} pinned={t.isPinned} name={t.contributorName} compact />
               </div>
             </li>
           ))}

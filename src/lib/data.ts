@@ -19,6 +19,7 @@ import {
   toPublicTribute,
 } from "@/lib/mappers";
 import { createPublicClient, createServiceClient } from "@/lib/supabase/clients";
+import { orderForHomepage } from "@/lib/tribute-order";
 import type {
   BiographySection,
   GalleryImage,
@@ -165,12 +166,42 @@ export async function getApprovedTribute(id: string): Promise<PublicTribute | nu
 }
 
 /**
- * Tributes for the homepage: featured ones first, topped up with the most
- * recently approved, plus the total number of approved tributes.
+ * Tributes for the homepage: the pinned tribute, then family (spouse, children,
+ * relatives), then everyone else — featured first within each group, newest
+ * first. Also returns the total number of approved tributes.
  */
 export async function getHomeTributes(limit = 6): Promise<{ tributes: PublicTribute[]; total: number }> {
-  const [featured, latest] = await Promise.all([getFeaturedTributes(limit), getApprovedTributes(1, limit)]);
-  const seen = new Set(featured.map((t) => t.id));
-  const tributes = [...featured, ...latest.tributes.filter((t) => !seen.has(t.id))].slice(0, limit);
-  return { tributes, total: latest.total };
+  const db = createPublicClient();
+  if (!db) return { tributes: [], total: 0 };
+  const [recent, featured, pinned] = await Promise.all([
+    db
+      .from("tributes")
+      .select(PUBLIC_TRIBUTE_COLUMNS, { count: "exact" })
+      .eq("status", "approved")
+      .order("approved_at", { ascending: false, nullsFirst: false })
+      .limit(80),
+    db.from("tributes").select(PUBLIC_TRIBUTE_COLUMNS).eq("status", "approved").eq("is_featured", true).limit(20),
+    // is_pinned arrives with a later migration; until it runs this just returns an error we ignore.
+    db.from("tributes").select(PUBLIC_TRIBUTE_COLUMNS).eq("status", "approved").eq("is_pinned", true).limit(1),
+  ]);
+  if (recent.error) logError("home-tributes", recent.error);
+
+  const byId = new Map<string, NonNullable<typeof recent.data>[number]>();
+  for (const r of [...(pinned.error ? [] : pinned.data ?? []), ...(featured.data ?? []), ...(recent.data ?? [])]) {
+    byId.set(r.id, r);
+  }
+  const pinnedId = !pinned.error && pinned.data?.[0] ? pinned.data[0].id : null;
+  const rows = [...byId.values()];
+  const ordered = orderForHomepage(
+    rows.map((r) => ({ id: r.id, relationship: r.relationship, isFeatured: r.is_featured, createdAt: r.created_at, row: r })),
+    pinnedId,
+  )
+    .slice(0, limit)
+    .map((x) => x.row);
+
+  const urls = await signTributeImages(ordered);
+  return {
+    tributes: ordered.map((r) => toPublicTribute(r, r.image_path ? urls.get(r.image_path) ?? null : null)),
+    total: recent.count ?? rows.length,
+  };
 }
