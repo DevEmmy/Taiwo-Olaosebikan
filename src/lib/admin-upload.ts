@@ -3,7 +3,7 @@
 import { GALLERY_BUCKET } from "@/lib/constants";
 import { resizeImage, xhrUpload } from "@/lib/image-client";
 import { getBrowserClient } from "@/lib/supabase/browser";
-import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
+import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 export type UploadedImage = {
   url: string;
@@ -41,12 +41,12 @@ export async function uploadAdminImage(
   const path = `${folder}/${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID()}.${ext}`;
 
   const res = await xhrUpload<{ message?: string; error?: string }>(
-    `${supabaseUrl}/storage/v1/object/${GALLERY_BUCKET}/${path}`,
+    `${getSupabaseUrl()}/storage/v1/object/${GALLERY_BUCKET}/${path}`,
     prepared,
     {
       headers: {
         Authorization: `Bearer ${session.access_token}`,
-        apikey: supabaseAnonKey,
+        apikey: getSupabaseAnonKey(),
         "Content-Type": prepared.type,
         "x-upsert": "false",
         "cache-control": "31536000",

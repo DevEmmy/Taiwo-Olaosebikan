@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { MIN_FILL_SECONDS, RATE_LIMIT, TRIBUTE_BUCKET, TRIBUTE_IMAGE_MAX_BYTES } from "@/lib/constants";
 import type { createServiceClient } from "@/lib/supabase/clients";
+import { getSupabaseSecretKey } from "@/lib/supabase/env";
 import { detectImageType } from "@/lib/validation";
 
 type ServiceClient = NonNullable<ReturnType<typeof createServiceClient>>;
@@ -23,7 +24,7 @@ export function clientIp(headers: Headers): string {
 }
 
 function hashIp(ip: string): string {
-  const salt = process.env.RATE_LIMIT_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || "memorial";
+  const salt = process.env.RATE_LIMIT_SALT || getSupabaseSecretKey() || "memorial";
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex");
 }
 

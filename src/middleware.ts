@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 
 /**
  * Refreshes the Supabase session cookie for admin routes and keeps signed-out
@@ -7,8 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * server, so this is a convenience layer, not the security boundary.
  */
 export async function middleware(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = getSupabaseUrl();
+  const key = getSupabaseAnonKey();
   const isLogin = request.nextUrl.pathname.startsWith("/admin/login");
   if (!url || !key) return NextResponse.next();
 

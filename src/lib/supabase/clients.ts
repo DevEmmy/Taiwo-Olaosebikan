@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./env";
+import { getSupabaseAnonKey, getSupabaseSecretKey, getSupabaseUrl, isSupabaseConfigured } from "./env";
 
 /**
  * Cookie-less anonymous client for public pages. Reads are limited by RLS to
@@ -11,7 +11,7 @@ import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./env";
  */
 export function createPublicClient() {
   if (!isSupabaseConfigured()) return null;
-  return createClient(supabaseUrl, supabaseAnonKey, {
+  return createClient(getSupabaseUrl(), getSupabaseAnonKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
@@ -20,7 +20,7 @@ export function createPublicClient() {
 export async function createSessionClient() {
   if (!isSupabaseConfigured()) return null;
   const cookieStore = await cookies();
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  return createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -43,9 +43,9 @@ export async function createSessionClient() {
  * rate limiting and signing private photo URLs. Never import from client code.
  */
 export function createServiceClient() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = getSupabaseSecretKey();
   if (!isSupabaseConfigured() || !key) return null;
-  return createClient(supabaseUrl, key, {
+  return createClient(getSupabaseUrl(), key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
