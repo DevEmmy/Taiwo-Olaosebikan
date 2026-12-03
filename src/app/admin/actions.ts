@@ -54,6 +54,23 @@ function galleryPathFromUrl(url: string | null): string | null {
   return i >= 0 ? decodeURIComponent(url.slice(i + marker.length)) : null;
 }
 
+/**
+ * Deletes an uploaded portrait/story/timeline/tribute photo that is no longer
+ * used anywhere, so replaced photos don't keep using storage.
+ */
+async function removeIfOrphaned(db: Awaited<ReturnType<typeof requireAdminAction>>["db"], url: string | null | undefined) {
+  const path = galleryPathFromUrl(url ?? null);
+  if (!url || !path || !/^(portraits|story|timeline|tributes)\//.test(path)) return;
+  const [g, p, b, t] = await Promise.all([
+    db.from("gallery_images").select("id", { count: "exact", head: true }).eq("image_url", url),
+    db.from("memorial_profile").select("id", { count: "exact", head: true }).or(`hero_image.eq."${url}",welcome_image.eq."${url}"`),
+    db.from("biography_sections").select("id", { count: "exact", head: true }).eq("image_url", url),
+    db.from("timeline_milestones").select("id", { count: "exact", head: true }).eq("image_url", url),
+  ]);
+  if ([g, p, b, t].some((r) => r.error || (r.count ?? 0) > 0)) return;
+  await db.storage.from(GALLERY_BUCKET).remove([path]);
+}
+
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
@@ -253,6 +270,50 @@ export async function updateGalleryImage(input: unknown) {
   });
 }
 
+/**
+ * Swaps in a rotated/cropped version of a gallery photo (already uploaded by
+ * the browser), updates any portrait slots that used the old file, and deletes
+ * the old file from storage.
+ */
+export async function replaceGalleryImageFile(
+  id: string,
+  next: { imageUrl: string; storagePath: string; width: number | null; height: number | null },
+) {
+  return run(async () => {
+    const { db } = await requireAdminAction();
+    uuid.parse(id);
+    const d = z
+      .object({
+        imageUrl: z.url().max(2048),
+        storagePath: z.string().min(1).max(500),
+        width: z.number().int().positive().nullable(),
+        height: z.number().int().positive().nullable(),
+      })
+      .parse(next);
+    const { data: old } = await db.from("gallery_images").select("image_url, storage_path").eq("id", id).maybeSingle();
+    if (!old) return { ok: false, message: "This photograph no longer exists." };
+    const { error } = await db
+      .from("gallery_images")
+      .update({ image_url: d.imageUrl, storage_path: d.storagePath, width: d.width, height: d.height })
+      .eq("id", id);
+    const err = dbError(error);
+    if (err) return err;
+
+    // Keep the homepage portraits pointing at the new version.
+    const { data: p } = await db.from("memorial_profile").select("hero_image, welcome_image").eq("id", 1).maybeSingle();
+    const patch: Record<string, string> = {};
+    if (p?.hero_image === old.image_url) patch.hero_image = d.imageUrl;
+    if (p?.welcome_image === old.image_url) patch.welcome_image = d.imageUrl;
+    if (Object.keys(patch).length) await db.from("memorial_profile").update(patch).eq("id", 1);
+
+    // Remove the old file (bundled /photos/ files stay with the site).
+    const oldPath = old.storage_path ?? galleryPathFromUrl(old.image_url);
+    if (oldPath && oldPath !== d.storagePath) await db.storage.from(GALLERY_BUCKET).remove([oldPath]);
+    refreshPublicSite();
+    return { ok: true, message: "Photograph updated." };
+  });
+}
+
 export async function setGalleryFeatured(id: string, featured: boolean) {
   return run(async () => {
     const { db } = await requireAdminAction();
@@ -356,6 +417,8 @@ export async function setProfileImage(input: unknown) {
   return run(async () => {
     const { db } = await requireAdminAction();
     const d = imageFieldSchema.parse(input);
+    const { data: before } = await db.from("memorial_profile").select("hero_image, welcome_image").eq("id", 1).maybeSingle();
+    const previous = d.field === "hero" ? before?.hero_image : before?.welcome_image;
     const patch =
       d.field === "hero"
         ? { hero_image: d.url, hero_image_alt: d.alt }
@@ -363,6 +426,7 @@ export async function setProfileImage(input: unknown) {
     const { error } = await db.from("memorial_profile").update(patch).eq("id", 1);
     const err = dbError(error);
     if (err) return err;
+    if (previous && previous !== d.url) await removeIfOrphaned(db, previous);
     refreshPublicSite();
     return {
       ok: true,
@@ -398,6 +462,7 @@ export async function updateBiographySection(input: unknown) {
   return run(async () => {
     const { db } = await requireAdminAction();
     const d = biographySectionSchema.parse(input);
+    const { data: before } = await db.from("biography_sections").select("image_url").eq("id", d.id).maybeSingle();
     const { error } = await db
       .from("biography_sections")
       .update({
@@ -410,6 +475,7 @@ export async function updateBiographySection(input: unknown) {
       .eq("id", d.id);
     const err = dbError(error);
     if (err) return err;
+    if (before?.image_url && before.image_url !== d.imageUrl) await removeIfOrphaned(db, before.image_url);
     refreshPublicSite();
     return { ok: true, message: `“${d.title}” saved.` };
   });
@@ -467,6 +533,9 @@ export async function saveMilestone(input: unknown) {
       is_placeholder: d.isPlaceholder,
     };
     let error;
+    const before = d.id
+      ? (await db.from("timeline_milestones").select("image_url").eq("id", d.id).maybeSingle()).data
+      : null;
     if (d.id) {
       ({ error } = await db.from("timeline_milestones").update(row).eq("id", d.id));
     } else {
@@ -475,6 +544,7 @@ export async function saveMilestone(input: unknown) {
     }
     const err = dbError(error);
     if (err) return err;
+    if (before?.image_url && before.image_url !== d.imageUrl) await removeIfOrphaned(db, before.image_url);
     refreshPublicSite();
     return { ok: true, message: d.id ? "Milestone saved." : "Milestone added." };
   });

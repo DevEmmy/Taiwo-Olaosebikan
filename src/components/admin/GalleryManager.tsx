@@ -2,21 +2,34 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, CheckCircle2, ImagePlus, Loader2, Star, Trash2, UserRound, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Crop, ImagePlus, Loader2, RotateCcw, RotateCw, Star, Trash2, UserRound, XCircle } from "lucide-react";
 import {
   addGalleryImages,
   deleteGalleryImage,
   reorderRows,
+  replaceGalleryImageFile,
   setGalleryFeatured,
   setHeroFromGallery,
   updateGalleryImage,
 } from "@/app/admin/actions";
 import { uploadAdminImage } from "@/lib/admin-upload";
+import { NO_EDIT, formatBytes, isEdited, rotate, type PhotoEdit } from "@/lib/image-edit";
+import { PhotoAdjuster, editedThumbnail } from "./PhotoAdjuster";
 import { GALLERY_CATEGORIES, type GalleryCategory } from "@/lib/constants";
 import type { GalleryImage } from "@/lib/types";
 import { ConfirmButton, Spinner, useAction, useToast } from "./ui";
 
-type Item = { key: string; file: File; progress: number; status: "queued" | "uploading" | "done" | "error"; error?: string };
+type Item = {
+  key: string;
+  file: File;
+  edit: PhotoEdit;
+  thumb: string | null;
+  caption: string;
+  progress: number;
+  status: "queued" | "uploading" | "done" | "error";
+  error?: string;
+  saved?: { from: number; to: number };
+};
 
 export function GalleryManager({ images, heroUrl }: { images: GalleryImage[]; heroUrl: string | null }) {
   const router = useRouter();
@@ -33,10 +46,37 @@ export function GalleryManager({ images, heroUrl }: { images: GalleryImage[]; he
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
+  const [adjusting, setAdjusting] = useState<string | null>(null);
+  const patchItem = (key: string, patch: Partial<Item>) =>
+    setQueue((q) => q.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+
+  async function refreshThumb(key: string, file: File, edit: PhotoEdit) {
+    try {
+      patchItem(key, { thumb: await editedThumbnail(file, edit) });
+    } catch {
+      patchItem(key, { thumb: null });
+    }
+  }
+
   function addFiles(list: FileList | File[]) {
-    const files = Array.from(list).filter((f) => f.type.startsWith("image/"));
+    const files = Array.from(list).filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
     if (!files.length) return toast("error", "Please choose image files.");
-    setQueue((q) => [...q, ...files.map((file) => ({ key: crypto.randomUUID(), file, progress: 0, status: "queued" as const }))]);
+    const items: Item[] = files.map((file) => ({
+      key: crypto.randomUUID(),
+      file,
+      edit: NO_EDIT,
+      thumb: null,
+      caption: "",
+      progress: 0,
+      status: "queued",
+    }));
+    setQueue((q) => [...q, ...items]);
+    items.forEach((it) => refreshThumb(it.key, it.file, it.edit));
+  }
+
+  function setEdit(item: Item, edit: PhotoEdit) {
+    patchItem(item.key, { edit });
+    refreshThumb(item.key, item.file, edit);
   }
 
   async function startUpload() {
@@ -46,17 +86,17 @@ export function GalleryManager({ images, heroUrl }: { images: GalleryImage[]; he
       const update = (patch: Partial<Item>) => setQueue((q) => q.map((x) => (x.key === item.key ? { ...x, ...patch } : x)));
       update({ status: "uploading", progress: 0, error: undefined });
       try {
-        const up = await uploadAdminImage(item.file, "gallery", (p) => update({ progress: p }));
+        const up = await uploadAdminImage(item.file, "gallery", (p) => update({ progress: p }), item.edit);
         uploaded.push({
           imageUrl: up.url,
           storagePath: up.path,
-          caption: "",
+          caption: item.caption,
           category,
           imageDate,
           width: up.width,
           height: up.height,
         });
-        update({ status: "done", progress: 1 });
+        update({ status: "done", progress: 1, saved: { from: up.originalBytes, to: up.bytes } });
       } catch (e) {
         update({ status: "error", error: e instanceof Error ? e.message : "Upload failed" });
       }
@@ -126,32 +166,99 @@ export function GalleryManager({ images, heroUrl }: { images: GalleryImage[]; he
                 <Spinner show={uploading} /> Upload {queue.filter((q) => q.status !== "done").length}
               </button>
             </div>
-            <ul className="divide-y divide-sand rounded-lg border border-sand">
-              {queue.map((q) => (
-                <li key={q.key} className="flex items-center gap-3 px-3 py-2 text-sm">
-                  {q.status === "done" ? <CheckCircle2 aria-hidden className="size-4 text-[#3f7a55]" /> : q.status === "error" ? <XCircle aria-hidden className="size-4 text-[#8a3f2f]" /> : q.status === "uploading" ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <span className="size-4" />}
-                  <span className="min-w-0 flex-1 truncate">{q.file.name}</span>
-                  {q.status === "error" ? (
-                    <span className="text-xs text-[#8a3f2f]">{q.error}</span>
-                  ) : (
-                    <span className="w-24">
-                      <span className="block h-1 overflow-hidden rounded-full bg-sand">
-                        <span className="block h-full bg-gold transition-[width]" style={{ width: `${Math.round(q.progress * 100)}%` }} />
-                      </span>
-                    </span>
-                  )}
-                  {!uploading && q.status !== "uploading" && (
-                    <button type="button" onClick={() => setQueue((x) => x.filter((y) => y.key !== q.key))} className="rounded p-1 text-mist hover:text-charcoal">
-                      <XCircle aria-hidden className="size-4" />
-                      <span className="sr-only">Remove {q.file.name} from queue</span>
-                    </button>
-                  )}
-                </li>
-              ))}
+            <p className="text-xs text-mist">
+              Use the arrows to turn a photo the right way up, or <strong className="font-medium text-earth">Adjust</strong> to zoom and frame it.
+              Photos are compressed before upload to save storage.
+            </p>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {queue.map((q) => {
+                const locked = uploading || q.status === "uploading" || q.status === "done";
+                return (
+                  <li key={q.key} className="overflow-hidden rounded-lg border border-sand bg-paper">
+                    <div className="relative grid aspect-[4/3] place-items-center bg-sand">
+                      {q.thumb ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={q.thumb} alt={`Preview of ${q.file.name}`} className="max-h-full max-w-full object-contain" />
+                      ) : (
+                        <Loader2 aria-hidden className="size-5 animate-spin text-mist" />
+                      )}
+                      {isEdited(q.edit) && (
+                        <span className="absolute top-2 left-2 rounded-full bg-charcoal/80 px-2 py-0.5 text-[0.65rem] font-semibold text-ivory uppercase">Adjusted</span>
+                      )}
+                      {q.status === "uploading" && (
+                        <span className="absolute inset-x-0 bottom-0 h-1 bg-charcoal/20">
+                          <span className="block h-full bg-gold transition-[width]" style={{ width: `${Math.round(q.progress * 100)}%` }} />
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-2 p-3">
+                      <label className="sr-only" htmlFor={`qcap-${q.key}`}>Title for {q.file.name}</label>
+                      <input
+                        id={`qcap-${q.key}`}
+                        className="field min-h-10 py-2 text-sm"
+                        placeholder="Title (optional)"
+                        maxLength={500}
+                        disabled={locked}
+                        value={q.caption}
+                        onChange={(e) => patchItem(q.key, { caption: e.target.value })}
+                      />
+                      <div className="flex items-center gap-1">
+                        <button type="button" disabled={locked} onClick={() => setEdit(q, rotate(q.edit, -1))} className="grid size-10 place-items-center rounded-lg text-earth hover:bg-sand/70 disabled:opacity-30">
+                          <RotateCcw aria-hidden className="size-4" />
+                          <span className="sr-only">Rotate {q.file.name} left</span>
+                        </button>
+                        <button type="button" disabled={locked} onClick={() => setEdit(q, rotate(q.edit, 1))} className="grid size-10 place-items-center rounded-lg text-earth hover:bg-sand/70 disabled:opacity-30">
+                          <RotateCw aria-hidden className="size-4" />
+                          <span className="sr-only">Rotate {q.file.name} right</span>
+                        </button>
+                        <button type="button" disabled={locked} onClick={() => setAdjusting(q.key)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-earth hover:bg-sand/70 disabled:opacity-30">
+                          <Crop aria-hidden className="size-4" /> Adjust
+                        </button>
+                        <span className="flex-1" />
+                        {q.status === "done" ? (
+                          <CheckCircle2 aria-label="Uploaded" className="size-5 text-[#3f7a55]" />
+                        ) : q.status === "uploading" ? (
+                          <Loader2 aria-label="Uploading" className="size-5 animate-spin" />
+                        ) : (
+                          !uploading && (
+                            <button type="button" onClick={() => setQueue((x) => x.filter((y) => y.key !== q.key))} className="grid size-10 place-items-center rounded-lg text-mist hover:text-charcoal">
+                              <XCircle aria-hidden className="size-4" />
+                              <span className="sr-only">Remove {q.file.name} from queue</span>
+                            </button>
+                          )
+                        )}
+                      </div>
+                      {q.status === "error" && <p role="alert" className="text-xs text-[#8a3f2f]">{q.error}</p>}
+                      {q.saved && q.saved.from > 0 && (
+                        <p className="text-xs text-mist">
+                          {formatBytes(q.saved.from)} → {formatBytes(q.saved.to)}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
       </section>
+
+      {adjusting && (() => {
+        const item = queue.find((x) => x.key === adjusting);
+        if (!item) return null;
+        return (
+          <PhotoAdjuster
+            source={item.file}
+            initial={item.edit}
+            title={`Adjust ${item.file.name}`}
+            onCancel={() => setAdjusting(null)}
+            onApply={(edit) => {
+              setEdit(item, edit);
+              setAdjusting(null);
+            }}
+          />
+        );
+      })()}
 
       <section aria-labelledby="manage-heading">
         <div className="flex items-baseline justify-between">
@@ -202,9 +309,42 @@ function GalleryCard({
     form.imageDate !== (image.imageDate ?? "");
   const id = image.id;
   const refresh = () => router.refresh();
+  const toast = useToast();
+  const [adjusting, setAdjusting] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function applyAdjust(edit: PhotoEdit) {
+    setSaving(true);
+    try {
+      const up = await uploadAdminImage(image.imageUrl, "gallery", undefined, edit);
+      run(
+        () => replaceGalleryImageFile(id, { imageUrl: up.url, storagePath: up.path, width: up.width, height: up.height }),
+        (r) => {
+          if (r.ok) {
+            setAdjusting(false);
+            refresh();
+          }
+        },
+      );
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "The photograph could not be updated.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-sand-deep bg-paper">
+      {adjusting && (
+        <PhotoAdjuster
+          source={image.imageUrl}
+          title="Rotate & crop"
+          applyLabel="Save changes"
+          busy={saving || pending}
+          onCancel={() => setAdjusting(false)}
+          onApply={applyAdjust}
+        />
+      )}
       <div className="relative aspect-[4/3] bg-sand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={image.imageUrl} alt={image.altText || image.caption || ""} loading="lazy" className="absolute inset-0 size-full object-cover" />
@@ -255,6 +395,16 @@ function GalleryCard({
           >
             <Star aria-hidden className={`size-4 ${image.isFeatured ? "fill-current" : ""}`} />
             <span className="sr-only">{image.isFeatured ? "Unfeature" : "Feature on homepage"}</span>
+          </button>
+          <button
+            type="button"
+            disabled={pending || saving}
+            onClick={() => setAdjusting(true)}
+            className="grid size-10 place-items-center rounded-lg text-earth hover:bg-sand/70 disabled:opacity-30"
+            title="Rotate & crop"
+          >
+            <Crop aria-hidden className="size-4" />
+            <span className="sr-only">Rotate or crop this photograph</span>
           </button>
           <button
             type="button"

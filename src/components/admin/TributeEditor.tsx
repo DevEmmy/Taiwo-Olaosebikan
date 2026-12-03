@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { Crop, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { removeTributePhoto, setTributePhoto, updateTribute } from "@/app/admin/actions";
 import { uploadAdminImage } from "@/lib/admin-upload";
+import type { PhotoEdit } from "@/lib/image-edit";
+import { PhotoAdjuster } from "./PhotoAdjuster";
 import { RELATIONSHIPS, TRIBUTE_LIMITS as L } from "@/lib/constants";
 import type { AdminTribute } from "@/lib/types";
 import { useRef } from "react";
@@ -88,12 +90,13 @@ function TributePhoto({ tribute }: { tribute: AdminTribute }) {
   const { run, pending } = useAction();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [editing, setEditing] = useState<File | string | null>(null);
 
-  async function pick(file?: File) {
-    if (!file) return;
+  async function pick(file: File | string, edit: PhotoEdit) {
+    setEditing(null);
     setProgress(0);
     try {
-      const up = await uploadAdminImage(file, "tributes", setProgress);
+      const up = await uploadAdminImage(file, "tributes", setProgress, edit);
       run(() => setTributePhoto(tribute.id, up.url), () => router.refresh());
     } catch (e) {
       toast("error", e instanceof Error ? e.message : "Upload failed.");
@@ -129,6 +132,11 @@ function TributePhoto({ tribute }: { tribute: AdminTribute }) {
           {tribute.imageUrl ? "Replace photograph" : "Attach photograph"}
         </button>
         {tribute.imageUrl && (
+          <button type="button" disabled={busy} onClick={() => setEditing(tribute.imageUrl)} className="btn btn-outline min-h-10 w-full py-1.5 text-sm">
+            <Crop aria-hidden className="size-4" /> Rotate & crop
+          </button>
+        )}
+        {tribute.imageUrl && (
           <ConfirmButton
             disabled={busy}
             className="btn min-h-10 w-full py-1.5 text-sm text-[#8a3f2f] hover:bg-[#f6e9e3]"
@@ -148,9 +156,24 @@ function TributePhoto({ tribute }: { tribute: AdminTribute }) {
           className="sr-only"
           tabIndex={-1}
           aria-hidden
-          onChange={(e) => pick(e.target.files?.[0])}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) setEditing(f);
+          }}
         />
       </div>
+      {editing && (
+        <PhotoAdjuster
+          source={editing}
+          title={typeof editing === "string" ? "Rotate & crop" : "Adjust before attaching"}
+          applyLabel={typeof editing === "string" ? "Save changes" : "Attach"}
+          onCancel={() => {
+            setEditing(null);
+            if (input.current) input.current.value = "";
+          }}
+          onApply={(edit) => pick(editing, edit)}
+        />
+      )}
     </aside>
   );
 }

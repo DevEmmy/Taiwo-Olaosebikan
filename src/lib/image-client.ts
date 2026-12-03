@@ -1,34 +1,22 @@
 "use client";
 
+import { NO_EDIT, VISITOR_IMAGE, prepareImage } from "@/lib/image-edit";
+
 /**
- * Resizes an image in the browser (respecting EXIF orientation) so phone
- * photographs upload quickly over mobile data. Returns the original file if
- * the browser cannot decode it.
+ * Prepares a photo for upload: orientation fixed, resized, compressed (WebP
+ * where supported) and stripped of metadata. Returns the original file only
+ * if the browser cannot decode it.
  */
 export async function resizeImage(
   file: File,
-  { maxSize = 2000, quality = 0.86 }: { maxSize?: number; quality?: number } = {},
+  opts: { maxSize?: number; targetBytes?: number } = {},
 ): Promise<{ file: File; width: number; height: number }> {
   try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
-    const width = Math.round(bitmap.width * scale);
-    const height = Math.round(bitmap.height * scale);
-    if (scale === 1 && file.type === "image/jpeg" && file.size < 1.5 * 1024 * 1024) {
-      bitmap.close();
-      return { file, width, height };
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("no canvas");
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (!blob) throw new Error("encode failed");
-    const name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
-    return { file: new File([blob], name, { type: "image/jpeg" }), width, height };
+    const { file: out, width, height } = await prepareImage(file, NO_EDIT, {
+      maxSize: opts.maxSize ?? VISITOR_IMAGE.maxSize,
+      targetBytes: opts.targetBytes ?? VISITOR_IMAGE.targetBytes,
+    });
+    return { file: out, width, height };
   } catch {
     const dims = await readDimensions(file).catch(() => ({ width: 0, height: 0 }));
     return { file, ...dims };

@@ -24,6 +24,8 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase (Postgres
 - Overview: tribute counts by status, photographs, a checklist of content still marked as placeholder
 - Tributes: search, filter, read, edit, attach/replace/remove a photograph, approve, reject, return to pending, feature/unfeature, delete
 - Gallery: bulk upload with progress, titles/captions, categories, dates, descriptions, reorder, feature, delete, set hero portrait
+- Photo adjuster: rotate (quarter turns), zoom and drag/pinch to frame — before uploading and for photos already on the site (gallery, portraits, story, timeline, tribute photos)
+- Compression: every upload is resized (2400px for the family, 2000px for visitors), converted to WebP where supported and squeezed under ~700 KB / 600 KB, with all metadata (including GPS) removed; replaced photos are deleted from storage
 - Shared photos: review photographs sent in by visitors — edit the title, pick a category, approve into the gallery (with or without a "Shared by" credit), decline or delete
 - Memorial content: name, dates, every homepage message, hero and welcome photographs
 - His Story, Timeline and Legacy editors
