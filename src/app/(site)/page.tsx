@@ -274,7 +274,7 @@ export default async function HomePage() {
                 View all tributes
               </Link>
             </div>
-            <ul className="mt-16 gap-8 md:columns-2 lg:columns-3 lg:gap-10">
+            <ul className="mt-16 grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
               {homeTributes.tributes.map((t, i) => (
                 <Reveal
                   as="li"
@@ -282,9 +282,9 @@ export default async function HomePage() {
                   variant="scale"
                   delay={(i % 3) * 0.12}
                   // 3 on phones, 4 on tablets, 6 on desktop.
-                  className={`mb-10 break-inside-avoid pt-5 ${i >= 4 ? "hidden lg:block" : i >= 3 ? "hidden md:block" : ""}`}
+                  className={`pt-5 ${i >= 4 ? "hidden lg:block" : i >= 3 ? "hidden md:block" : ""}`}
                 >
-                  <Link href={`/tributes?read=${t.id}`} className="block transition-transform duration-500 hover:-translate-y-1">
+                  <Link href={`/tributes?read=${t.id}`} className="block h-full transition-transform duration-500 hover:-translate-y-1">
                     <TributeLetter tribute={t} excerpt={300} />
                   </Link>
                 </Reveal>
