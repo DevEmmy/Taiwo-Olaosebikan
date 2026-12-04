@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getApprovedTributes } from "@/lib/data";
+import { recordEvent } from "@/lib/analytics-server";
 import { clientIp, submitTribute } from "@/lib/submit-tribute";
 
 export const runtime = "nodejs";
@@ -29,5 +30,8 @@ export async function POST(request: NextRequest) {
     );
   }
   const result = await submitTribute(form, clientIp(request.headers));
+  if (result.ok && !form.get("website")) {
+    await recordEvent(request.headers, { event: "tribute_submitted", path: "/write-a-tribute", detail: String(form.get("relationship") ?? "") });
+  }
   return NextResponse.json(result, { status: result.ok ? 201 : result.status });
 }

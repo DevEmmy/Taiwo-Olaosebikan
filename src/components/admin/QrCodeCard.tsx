@@ -19,7 +19,8 @@ export function QrCodeCard() {
   const [origin, setOrigin] = useState("");
   const [path, setPath] = useState("/");
   const [svg, setSvg] = useState("");
-  const url = origin ? `${origin}${path === "/" ? "" : path}` : "";
+  // ?ref=qr lets Analytics count visits that came from a scanned code.
+  const url = origin ? `${origin}${path === "/" ? "/" : path}?ref=qr` : "";
 
   useEffect(() => setOrigin(window.location.origin), []);
   useEffect(() => {

@@ -155,3 +155,45 @@ do $$ begin
   if exists (select 1 from public.tributes where is_pinned) then raise exception 'unapproving did not unpin'; end if;
 end $$;
 select 'PIN TESTS PASSED' as result;
+
+-- ---------------------------------------------------------------------------
+-- Analytics (migration 5)
+-- ---------------------------------------------------------------------------
+set role anon;
+select public.track_event('page_view', '/', 'google.com', null, 'ng', 'mobile', repeat('v', 32), null);
+select public.track_event('page_view', '/gallery', null, 'qr', 'GB', 'desktop', repeat('w', 32), null);
+select public.track_event('share_whatsapp', '/tributes', null, null, 'NG', 'mobile', repeat('v', 32), null);
+do $$ begin
+  perform 1 from public.analytics_events;
+  raise exception 'anon can read analytics';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
+  perform public.track_event('hack', '/', null, null, null, null, repeat('x', 32), null);
+  raise exception 'unknown event accepted';
+exception when check_violation then null; end $$;
+do $$ begin
+  perform public.analytics_summary(30);
+  raise exception 'anon can read summary';
+exception when insufficient_privilege or raise_exception then null; end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$ begin
+  perform public.analytics_summary(30);
+  raise exception 'non-admin can read summary';
+exception when raise_exception then
+  if sqlerrm <> 'not_authorized' then raise; end if;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$
+declare s jsonb := public.analytics_summary(7);
+begin
+  if (s->'totals'->>'views')::int <> 2 then raise exception 'views %', s->'totals'; end if;
+  if (s->'totals'->>'visitors')::int <> 2 then raise exception 'visitors'; end if;
+  if (s->'totals'->>'shares')::int <> 1 then raise exception 'shares'; end if;
+  if jsonb_array_length(s->'daily') < 7 then raise exception 'daily series'; end if;
+  if (s->'countries'->0->>'label') not in ('NG', 'GB') then raise exception 'country upper-casing'; end if;
+end $$;
+reset role;
+select 'ANALYTICS TESTS PASSED' as result;

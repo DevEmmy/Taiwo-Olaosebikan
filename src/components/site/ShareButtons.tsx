@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
+import { track } from "@/lib/analytics";
 import { whatsappInviteMessage, whatsappPhotoInviteMessage, whatsappShareUrl } from "@/lib/site";
 
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -49,7 +50,10 @@ export function ShareButtons({
         ? whatsappPhotoInviteMessage(name, url)
         : `In loving memory of ${name}. ${url}`;
 
+  const detail = `${variant} ${path}`;
+
   async function nativeShare() {
+    track("share_native", { detail });
     try {
       await navigator.share({ title: shareTitle ?? `In loving memory of ${name}`, text: message, url });
     } catch {
@@ -58,6 +62,7 @@ export function ShareButtons({
   }
 
   async function copy() {
+    track("copy_link", { detail });
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -83,6 +88,7 @@ export function ShareButtons({
         href={whatsappShareUrl(message)}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => track("share_whatsapp", { detail })}
         className="btn bg-[#1f7a4d] text-white hover:bg-[#186540]"
       >
         <WhatsAppIcon className="size-5" />

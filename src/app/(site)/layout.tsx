@@ -1,6 +1,7 @@
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { PageTransition } from "@/components/site/PageTransition";
+import { PageViewTracker } from "@/components/site/PageViewTracker";
 import { RevealObserver } from "@/components/site/RevealObserver";
 import { getProfile } from "@/lib/data";
 
@@ -14,6 +15,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </main>
       <Footer profile={profile} />
       <RevealObserver />
+      <PageViewTracker />
     </>
   );
 }

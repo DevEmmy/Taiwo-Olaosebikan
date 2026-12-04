@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   BookOpen,
+  ChartColumn,
   ExternalLink,
   FileText,
   Heart,
@@ -21,6 +22,7 @@ import { signOut } from "@/app/admin/actions";
 
 const LINKS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/analytics", label: "Analytics", icon: ChartColumn },
   { href: "/admin/tributes", label: "Tributes", icon: MessageSquareHeart, badge: true },
   { href: "/admin/gallery", label: "Gallery", icon: Images },
   { href: "/admin/photos", label: "Shared photos", icon: ImagePlus, photoBadge: true },

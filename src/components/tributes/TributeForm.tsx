@@ -8,6 +8,7 @@ import { AlertCircle, ChevronDown, ImagePlus, Loader2, Lock, Trash2 } from "luci
 import { ShareButtons } from "@/components/site/ShareButtons";
 import { RELATIONSHIPS, TRIBUTE_LIMITS as L } from "@/lib/constants";
 import { resizeImage, xhrUpload } from "@/lib/image-client";
+import { track } from "@/lib/analytics";
 import { tributeSchema, type TributeData, type TributeInput } from "@/lib/validation";
 
 type ServerResponse = { ok: boolean; message?: string; fieldErrors?: Record<string, string> };
@@ -41,6 +42,13 @@ export function TributeForm({ name, allowPhoto = true }: { name: string; allowPh
     defaultValues: { contributorName: "", relationship: "" as TributeInput["relationship"], email: "", title: "", message: "", location: "" },
   });
   const messageLength = (watch("message") ?? "").length;
+  const startedTracked = useRef(false);
+  useEffect(() => {
+    if (messageLength > 0 && !startedTracked.current) {
+      startedTracked.current = true;
+      track("tribute_started");
+    }
+  }, [messageLength]);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);

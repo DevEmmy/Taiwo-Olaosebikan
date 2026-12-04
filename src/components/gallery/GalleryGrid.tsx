@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, Link2, Check, X } from "lucide-react";
 import { GALLERY_CATEGORIES, galleryCategoryLabel } from "@/lib/constants";
 import type { GalleryImage } from "@/lib/types";
 import { revealProps } from "@/components/site/Reveal";
+import { track } from "@/lib/analytics";
 
 export function GalleryGrid({ images }: { images: GalleryImage[] }) {
   const router = useRouter();
@@ -43,7 +44,11 @@ export function GalleryGrid({ images }: { images: GalleryImage[] }) {
     [params, pathname, router],
   );
 
-  const open = (id: string) => setParams({ photo: id });
+  const open = (id: string) => {
+    const img = images.find((i) => i.id === id);
+    track("photo_opened", { detail: img?.caption || img?.imageUrl.split("/").pop() || id });
+    setParams({ photo: id });
+  };
   const close = useCallback(() => setParams({ photo: null }), [setParams]);
   const step = useCallback(
     (dir: 1 | -1) => {
@@ -123,7 +128,10 @@ export function GalleryGrid({ images }: { images: GalleryImage[] }) {
                   key={c.value}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => setParams({ category: c.value, photo: null })}
+                  onClick={() => {
+                    track("gallery_filtered", { detail: c.value });
+                    setParams({ category: c.value, photo: null });
+                  }}
                   className={`min-h-11 rounded-full border px-5 text-sm transition-colors ${
                     selected
                       ? "border-charcoal bg-charcoal text-ivory"

@@ -32,6 +32,8 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase (Postgres
 
 **Sharing:** WhatsApp (prefilled invitation), native device sharing, copy link. Links are built from the address the visitor is on, so they always point at the deployed site.
 
+**Analytics** (`/admin/analytics`): page views, daily visitors, top pages, where visitors came from (QR code, WhatsApp, Google…), countries, devices, and activity: tributes started and sent, photos shared, share-button taps, tributes and photos opened. Anonymous and cookie-free: a visitor is a daily-changing hash, no names, emails or IP addresses are stored, bots and "Do Not Track" browsers are skipped. Add `?ref=<name>` to any link you hand out (e.g. `?ref=flyer`) to see how many visits it brings; dashboard QR codes add `?ref=qr` automatically.
+
 **SEO:**
 - Titles carry his name and years ("Olaosebikan Taiwo (1962–2026)"), and both name orders are recognised (Olaosebikan Taiwo / Taiwo Olaosebikan).
 - Every approved tribute has its own page (`/tributes/<id>`) with a quote preview image for WhatsApp and social media, and is listed in the sitemap.
@@ -63,7 +65,8 @@ Use **either** option.
 2. `supabase/migrations/20261202010000_photo_submissions_and_family_photos.sql`
 3. `supabase/migrations/20261203000000_public_tribute_fallback.sql`
 4. `supabase/migrations/20261203010000_pin_tribute.sql`
-5. `supabase/seed.sql`
+5. `supabase/migrations/20261204000000_analytics.sql`
+6. `supabase/seed.sql`
 
 > Already ran the first two files before photo sharing was added? Just run file 2 — it also adds the first family photographs and sets the homepage portraits if none are chosen.
 

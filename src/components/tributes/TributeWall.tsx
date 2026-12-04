@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Loader2, X } from "lucide-react";
 import type { PublicTribute } from "@/lib/types";
 import { revealProps } from "@/components/site/Reveal";
+import { track } from "@/lib/analytics";
 import { Signature, formatSubmitted } from "./TributeLetter";
 
 const PREVIEW = 260;
@@ -49,8 +50,10 @@ export function TributeWall({
     };
   }, [readId, tributes]);
 
-  const openTribute = (id: string) =>
+  const openTribute = (id: string) => {
+    track("tribute_opened", { detail: id });
     router.replace(`${pathname}?read=${id}`, { scroll: false });
+  };
   const close = useCallback(() => router.replace(pathname, { scroll: false }), [pathname, router]);
 
   async function loadMore() {
