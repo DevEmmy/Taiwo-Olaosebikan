@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/ui";
 import { ShareButtons } from "@/components/site/ShareButtons";
+import { QrCodeCard } from "@/components/admin/QrCodeCard";
 import { requireAdminPage } from "@/lib/auth";
 import { relationshipLabel } from "@/lib/constants";
 
@@ -131,6 +132,8 @@ export default async function AdminOverview() {
         <p className="mt-6 text-sm font-medium text-earth">Photographs</p>
         <ShareButtons name={p?.full_name ?? "Olaosebikan Taiwo"} path="/share-photos" variant="photos" className="mt-2" />
       </section>
+
+      <QrCodeCard />
     </>
   );
 }
